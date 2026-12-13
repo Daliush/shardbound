@@ -1,4 +1,5 @@
-"""An evaluation of the answers and its runs: what answered, layer by layer, and its report."""
+"""An evaluation of the answers and its runs: what answered, layer by layer, the extractor that graded it, and its
+report."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -7,6 +8,17 @@ from arbiter.evaluation.answer_scores import AnswerReport
 from arbiter.generation.completion import Price
 from rag.evaluation.metric_description import MetricDescription
 from rag.evaluation.runs import Layers
+
+
+@dataclass(frozen=True)
+class GradingExtractor:
+    """The key-fact extractor that read the answers of a run: its name in the registry, what it is, the settings that
+    key its readings, and the price their cost was computed at."""
+
+    name: str
+    description: str
+    settings: dict[str, str | int]
+    price: Price
 
 
 @dataclass(frozen=True)
@@ -19,6 +31,7 @@ class AnswerRun:
     """Everything that changes what the model returns, as the cache keys a completion by it."""
     price: Price
     """The price the costs were computed at."""
+    extractor: GradingExtractor
     report: AnswerReport
 
 

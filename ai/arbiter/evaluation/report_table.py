@@ -1,12 +1,11 @@
 """A report of the answers as a Markdown table: one row for all the questions, then one per category."""
 
-from arbiter.evaluation.answer_metrics import ANSWER_METRICS
-from arbiter.evaluation.answer_scores import AnswerReport, AnswerScores
+from arbiter.evaluation.answer_scores import QUESTION_METRICS, AnswerReport, AnswerScores
 
 
 def format_report_table(report: AnswerReport) -> str:
     titles = ["Questions", "Count"]
-    for metric in ANSWER_METRICS:
+    for metric in QUESTION_METRICS:
         titles.append(metric.description.name)
     titles += ["Tokens in", "Tokens out", "Cost", "Latency p50"]
     header = "| " + " | ".join(titles) + " |"
@@ -19,7 +18,7 @@ def format_report_table(report: AnswerReport) -> str:
 
 def format_row(label: str, scores: AnswerScores) -> str:
     cells = [label, str(scores.question_count)]
-    for metric in ANSWER_METRICS:
+    for metric in QUESTION_METRICS:
         cells.append(format_share(scores.metric_means[metric.key], scores.metric_counts[metric.key]))
     cells += [f"{scores.mean_input_tokens:.0f}", f"{scores.mean_output_tokens:.0f}", f"${scores.mean_cost_dollars:.5f}",
               f"{scores.latency_p50_seconds:.1f} s"]

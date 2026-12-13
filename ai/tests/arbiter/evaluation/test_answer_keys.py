@@ -12,11 +12,12 @@ CHUNKS = [Chunk("neutral.tempest", "card", "Tempest", "Tempest: Neutral spell.",
           Chunk("8.2", "rule", None, "[8. Effects] **Destroy**.", (), "r", "h")]
 
 
-def test_reads_each_question_of_the_split_with_what_the_answer_metrics_need_and_the_cards_it_names(tmp_path):
+def test_reads_each_question_of_the_split_with_what_the_metrics_need_and_the_cards_it_names(tmp_path):
     folder = tmp_path / "evals" / "datasets" / "v2"
     folder.mkdir(parents=True)
     (folder / "dataset-dev.jsonl").write_text(json.dumps(ROW) + "\n", encoding="utf-8")
 
     assert read_answer_keys(tmp_path, "v2", "dev", NamedCardFinder(CHUNKS)) == [AnswerKey(
         question_id="card/neutral.tempest/cost", category="factual", question="How many Shards does Tempest cost?",
-        answerable=True, citations=["neutral.tempest"], rules=[], named_cards=["neutral.tempest"], trace=[])]
+        answerable=True, citations=["neutral.tempest"], rules=[], named_cards=["neutral.tempest"], trace=[],
+        key_facts=["Tempest costs 7 Shards."])]

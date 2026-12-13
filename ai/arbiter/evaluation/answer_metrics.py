@@ -2,7 +2,7 @@
 The answer metrics of one question: what code checks in an answer against its answer key, with no model (design doc
 §6.3). Each scores one answer from 0 to 1, or gives None for a question it does not apply to, which the mean of a
 group leaves out; each says what it does, how and what it represents, like the retrieval metrics. `ANSWER_METRICS`
-lists every metric the evaluation scores.
+lists every metric the evaluation scores this way.
 """
 
 from abc import ABC, abstractmethod
@@ -13,7 +13,8 @@ from arbiter.generation.answer import Answer
 from rag.evaluation.metric_description import Display, MetricDescription
 
 
-class AnswerMetric(ABC):
+class QuestionMetric:
+    """What every metric of a question has, whatever it reads: where its value is, and how it describes itself."""
 
     def __init__(self, key: str, name: str, what: str, how: str, represents: str) -> None:
         self.key = key
@@ -21,6 +22,10 @@ class AnswerMetric(ABC):
         the key."""
         self.description = MetricDescription(path=f"mean_{key}", name=name, display=Display.SHARE, what=what, how=how,
                                              represents=represents)
+
+
+class AnswerMetric(QuestionMetric, ABC):
+    """A metric code computes from the answer and its key alone."""
 
     @abstractmethod
     def score(self, answer_key: AnswerKey, answer: Answer | None) -> float | None:

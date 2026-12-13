@@ -1,7 +1,7 @@
 """
 The key facts (design doc §6.3): whether an answer states each fact the engine wrote for its question. An extractor
-reads one fact in one answer; before it grades the answers, its verdicts are measured against the labels, reference
-verdicts on recorded answers.
+reads one fact in one answer; the answers' evaluation grades every answer with the baseline's, and its verdicts are
+measured here against the labels, reference verdicts on recorded answers.
 
 - `fact_reading.py`: what an extractor works on, `FactInAnswer`, and what it says, `FactReading` with its `Verdict`;
   what each verdict means, the same words for every extractor and for the labels.

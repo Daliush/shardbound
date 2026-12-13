@@ -27,6 +27,9 @@ class AnswerKey:
     trace: list[str]
     """Every event of a scenario, incidental ones included, with the rules it carries: "UnitDestroyed[8.2]". Empty when
     no game is played."""
+    key_facts: list[str]
+    """What a correct answer states, as the engine or the card data wrote it: "Ash Warden is destroyed.". Empty for an
+    unanswerable question."""
 
 
 def read_answer_keys(root: Path, version: str, split: str, card_finder: NamedCardFinder) -> list[AnswerKey]:
@@ -35,5 +38,6 @@ def read_answer_keys(root: Path, version: str, split: str, card_finder: NamedCar
     for row in jsonl.read(dataset_dir(root, version) / f"dataset-{split}.jsonl"):
         answer_keys.append(AnswerKey(question_id=row["id"], category=row["category"], question=row["question"],
                                      answerable=row["answerable"], citations=row["citations"], rules=row["rules"],
-                                     named_cards=card_finder.find_named_cards(row["question"]), trace=row["trace"]))
+                                     named_cards=card_finder.find_named_cards(row["question"]), trace=row["trace"],
+                                     key_facts=row["key_facts"]))
     return answer_keys
