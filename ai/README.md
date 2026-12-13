@@ -1,6 +1,6 @@
 # Shardbound AI
 
-The Python side of the project: the code that calls or evaluates models (design doc §3.1). It holds one step of the Arbiter's evaluation dataset, the wording and the split (`dataset/`), the Arbiter's RAG, built step by step (`rag/`), and the Arbiter itself, which answers from the RAG's context (`arbiter/`) and whose answers code scores (`arbiter/evaluation/`).
+The Python side of the project: the code that calls or evaluates models (design doc §3.1). It holds one step of the Arbiter's evaluation dataset, the wording and the split (`dataset/`), the Arbiter's RAG, built step by step (`rag/`), and the Arbiter itself, which answers from the RAG's context (`arbiter/`) and whose answers code and the baseline's key-fact extractor score (`arbiter/evaluation/`), the extractors measured against labels (`arbiter/evaluation/key_facts/`).
 
 ```bash
 # from ai/
@@ -12,7 +12,9 @@ uv run python -m rag compare <recorded> <new>      # two evaluations run by run;
 uv run python -m rag evaluate --baseline --description "…"   # the baseline only, as CI does (rag/baseline.py)
 uv run python -m rag check-evaluation              # CI's "Evaluation is fresh": does this branch commit its evaluation?
 uv run python -m arbiter ask "…"                   # answer one question: the baseline's context, then Claude Haiku 5.5
-uv run python -m arbiter.evaluation --description "…"   # answer every dev question from each context, score the answers
+uv run python -m arbiter.evaluation --description "…"   # answer every dev question from each context, grade the answers
+uv run python -m arbiter.evaluation.key_facts label     # write the key facts of the baseline's answers, to label
+uv run python -m arbiter.evaluation.key_facts evaluate --description "…"   # score Luna 6 and Jev against the labels
 ```
 
 ## What `dataset/` does
@@ -199,10 +201,10 @@ It prints the context it read, the answer, its citations, whether it found one, 
 
 ## What `arbiter/evaluation/` does
 
-It asks the Arbiter every question of a split, from each context of the baseline's ranking, then scores each answer against its key with code, no model (design doc §6.3): one run per context and generator, so that two contexts are compared on the answers they give. The key facts come next, with the extractors.
+It asks the Arbiter every question of a split, from each context of the baseline's ranking, then scores each answer against its key (design doc §6.3): one run per context and generator, so that two contexts are compared on the answers they give. Six metrics are code alone. Three more grade the outcome: whether an answer states its key facts needs a model, the baseline's extractor, Luna 6 (below), which reads each key fact in each answer, so the command also needs `LUNA_BASE_URL` and `LUNA_API_KEY` for a fact not yet read. Every reading is cached in `ai/.cache/key-facts/`.
 
 ```bash
-# from ai/, with what `arbiter ask` needs
+# from ai/, with what `arbiter ask` needs, and LUNA_BASE_URL and LUNA_API_KEY for a key fact not yet read
 uv run python -m arbiter.evaluation --description "Step 9: the first checks of the answers"
 uv run python -m arbiter.evaluation --contexts top10-plus-named-cards --description "…"   # one context only
 ```
@@ -215,21 +217,76 @@ uv run python -m arbiter.evaluation --contexts top10-plus-named-cards --descript
 | Citation recall | those with an answer to give | the share of the key's `citations` the answer cites; 0 with no answer |
 | Citation precision | those with an answer to give, whose answer cites a right or a wrong id | the right ids (in the key) over the right and the wrong ones; a rule another event of the trace carries and a card the question names are tolerated, counted neither way |
 | Step order | scenarios whose answer cites rules of two steps or more | the share of pairs of cited rules from two steps cited in the order of the steps |
+| Key facts stated | those with an answer to give | the share of the question's key facts the extractor reads as stated; 0 with no answer. Averaged per question, so a missing or contradicted fact costs one fact out of its question's |
+| Correct answers | those with an answer to give | 1 when every key fact is stated; 0 when one is missing or contradicted, or with no answer |
+| No contradiction | those with an answer to give | 1 when the answer contradicts no key fact; 0 when it contradicts one, or with no answer. A complement, like answered, so that every share reads higher is better |
 
 A step is the rules one key event carries. The answer key lists each rule once, so a rule two key events carry, like 9.3 for two Death abilities, counts at its first step.
+
+The extractor reads a refusal like any answer, since the player gets its text. What an answer adds is not graded unless it contradicts a key fact. On v2 dev, every multi-step answer leaves out that the spell goes to the graveyard, so none is a correct answer: weighing facts by importance waits for a v3 dataset (`docs/decisions/rag.md`, step 11).
 
 | Module | Role |
 |---|---|
 | `arbiter/evaluation/__main__.py` | The command line, its own since nothing of the Arbiter imports its evaluation |
-| `arbiter/evaluation/evaluation_service.py` | The flow: `evaluate_answers` builds the baseline's ranking techniques once, then for each context and generator `evaluate_run` asks every question and scores each reply |
+| `arbiter/evaluation/evaluation_service.py` | The flow: `evaluate_answers` builds the baseline's ranking techniques and extractor once, then for each context and generator `evaluate_run` asks every question, `read_key_facts` has the extractor read each key fact in the answer, and each reply is scored |
 | `arbiter/evaluation/answer_keys.py` | `AnswerKey`: a dataset line, as the metrics read it |
 | `arbiter/evaluation/trace_steps.py` | A scenario's trace read: the rules each event carries, and `find_steps`, the key events' rules grouped by step |
-| `arbiter/evaluation/answer_metrics.py` | `AnswerMetric` and the six metrics, each describing itself; `ANSWER_METRICS` |
-| `arbiter/evaluation/answer_scores.py` | `score_answer`, a question's result; `score_group`, a group's means, how many questions each metric scored, tokens, cost and latency; every value of a group described |
-| `arbiter/evaluation/evaluation_json.py`, `answer_evaluation_repository.py` | The file, shaped like a retrieval evaluation, saved as `evals/answers/<version>/<split>/<timestamp>.json` |
+| `arbiter/evaluation/answer_metrics.py` | `QuestionMetric`, a metric's key and description; `AnswerMetric` and the six metrics code computes from the answer alone, each describing itself; `ANSWER_METRICS` |
+| `arbiter/evaluation/key_fact_metrics.py` | `KeyFactMetric` and the three metrics computed from the extractor's verdicts; `KEY_FACT_METRICS` |
+| `arbiter/evaluation/runs.py` | `AnswerRun`, with the `GradingExtractor` that read its key facts, and `AnswerEvaluation` |
+| `arbiter/evaluation/answer_scores.py` | `score_answer`, a question's result with each key fact's reading (`KeyFactResult`); `score_group`, a group's means, how many questions each metric scored, tokens, cost and latency; every value of a group described; `QUESTION_METRICS`, both families in report order |
+| `arbiter/evaluation/evaluation_json.py`, `answer_evaluation_repository.py` | The file, shaped like a retrieval evaluation, saved as `evals/answers/<version>/<split>/<timestamp>.json`; read back for `key_facts label` (`find_newest_evaluation_name`, `read_evaluation`, `find_recorded_answers`) |
 | `arbiter/evaluation/report_table.py` | What the command prints |
 
-The file records where the RAG's models ran (`device`), and each run is named by its layers, the RAG's techniques, its context among them, then the generator under `answer`, with the generator's settings and price. Each question keeps its context's ids, its answer (null when no try gave one), its failed tries, each metric's value (null when it does not apply), its tokens, its cost and its time. The time is the model call's, which the cache keeps, so a rerun reports the first call's latency.
+The file records where the RAG's models ran (`device`), and each run is named by its layers, the RAG's techniques, its context among them, then the generator under `answer`, with the generator's settings and price, and the extractor that read its key facts, with its settings and price. Each question keeps its context's ids, its answer (null when no try gave one), its failed tries, each key fact with the extractor's verdict, how sure it was when it says, the model that read it, its tokens, cost and time (null with no answer), each metric's value (null when it does not apply), its tokens, its cost and its time. A group's cost is the Arbiter's: the readings only grade the answer. The time is the model call's, which the cache keeps, so a rerun reports the first call's latency.
+
+## What `arbiter/evaluation/key_facts/` does
+
+Each answerable question has key facts, written by the engine: "Ash Warden is destroyed.", "Your opponent takes 2 damage.". An answer is free text, so code cannot tell whether it states them. An **extractor** reads one fact in one answer and gives one of three verdicts: the answer `states` it, `contradicts` it, or it is `not_mentioned` (design doc §6.3). The baseline's grades the answers' evaluation (above); its own errors are measured against reference verdicts, the labels.
+
+| Extractor | Model | How it is asked | Key |
+|---|---|---|---|
+| `luna-6`, the baseline | `gpt-6-luna`, reasoning effort low, through an OpenAI-compatible API; the registry sets both, so `LUNA_MODEL` and `LUNA_REASONING_EFFORT`, the dataset's, are not read | A system prompt, then the question, the answer and the fact in tags; structured outputs hold the reply to `{"verdict": …}` | `LUNA_BASE_URL`, `LUNA_API_KEY` |
+| `jev` | `jev-latest`, TypeSafe's decision model | One typed question, a `choice` between the three verdicts: the question and the answer as its `state`, the fact in its `instructions`. Jev also gives how sure it is | `JEV_KEY` |
+
+Both are told the same meaning for each verdict (`VERDICT_MEANINGS`) and the same reading rule: judge only what the answer says, the question only tells who "you" is. Both come from families the Arbiter does not answer with. Jev's API names no fixed version, so each reading keeps the version that answered (`jev-1.14.0` in December 2026).
+
+```bash
+# from ai/: the file to label, from the baseline's run in the newest answers' evaluation of v2 dev
+uv run python -m arbiter.evaluation.key_facts label
+uv run python -m arbiter.evaluation.key_facts label --answers v2/dev/2026-11-13T14-09-51Z.json --version v2 --split dev
+# then, once every fact has a verdict and the labels are committed
+uv run python -m arbiter.evaluation.key_facts evaluate --description "Step 10: Luna 6 and Jev against the labels"
+uv run python -m arbiter.evaluation.key_facts evaluate jev --description "…"   # one extractor only
+```
+
+1. **`label`** writes `evals/labels/<version>/<split>/key-facts.json`: each answer the baseline recorded, with its question and its key facts, each with `"verdict": null`. The file holds what each verdict means, as the extractors are told it. It never writes over a labels file that exists, and refuses an answers' evaluation of another split or recorded `-dirty`.
+2. **Each `verdict` is filled in**: `states`, `contradicts` or `not_mentioned`, never with an extractor's verdict and without opening the extractors' cached readings: the labels are what the extractors are measured against. On v2 dev, three Claude Opus agents labeled every fact alone, and a fourth reading settled the 11 facts they split on (`docs/decisions/rag.md`, step 10), so the extractors' numbers are their agreement with Claude Opus. Then commit them; they are frozen, and a later correction is a commit of its own, with its reason.
+3. **`evaluate`** refuses labels with a verdict missing, uncommitted, or given under other meanings than the extractors are told: a run on part of them would show the extractors' verdicts on facts still to label. It asks each extractor for its verdict on every fact and scores it against the label, then saves `evals/extractors/<version>/<split>/<timestamp>.json`. Every reading is kept in `ai/.cache/key-facts/`, by the extractor's settings and the question, the answer and the fact: a rerun costs nothing. The extractor is chosen on dev: its dev error rate is a selection number, and the test split only publishes the chosen extractor's.
+
+| Metric | Facts it scores | Value |
+|---|---|---|
+| Agreement | all | 1 when the extractor's verdict is the label's |
+| Precision of "states" | those the extractor reads as stated | 1 when the label says stated: a wrong "states" makes a wrong answer look right |
+| Recall of "states" | those labeled stated | 1 when the extractor reads them as stated: a missed one makes a right answer look wrong |
+
+| Module | Role |
+|---|---|
+| `key_facts/__main__.py` | The command line: `label` and `evaluate` |
+| `key_facts/fact_reading.py` | `FactInAnswer`, what an extractor reads; `FactReading`, its `Verdict`, how sure it is, the model that answered, the tokens and the time; `VERDICT_MEANINGS` and `READING_RULE`, the words every extractor is told |
+| `key_facts/extractors/__init__.py` | `KeyFactExtractor`: `ask_model(fact)`, one call, and `read_fact(fact)`, through the cache |
+| `key_facts/extractors/luna/`, `jev/` | One class each, calling its API through `json_api.py` (tried again while the API answers 429 or 5xx; the time is the answering request's) |
+| `key_facts/extractors/reading_cache.py`, `registry.py` | The readings kept on disk; every extractor by name, `BASELINE_EXTRACTOR` is `luna-6` |
+| `key_facts/fact_labels.py`, `fact_labels_json.py`, `fact_label_repository.py` | The labels, their file, where it is kept |
+| `key_facts/labeling_service.py` | `write_labels_to_fill`: the file to label, from an answers' evaluation; `list_answers_to_label`, which `tests/arbiter/evaluation/key_facts/test_recorded_labels.py` reuses to check that every labels file still holds the dataset's facts and the recorded answers |
+| `key_facts/extractor_evaluation_service.py` | `evaluate_extractors`: `find_finished_labels`, then each extractor reads every labeled fact; `evaluate_run` scores one extractor |
+| `key_facts/runs.py` | `ExtractorRun` and `ExtractorEvaluation` |
+| `key_facts/extractor_metrics.py`, `extractor_scores.py` | The three metrics, each describing itself; a fact's result and a group's scores, tokens, cost and latency |
+| `key_facts/extractor_evaluation_json.py`, `extractor_evaluation_repository.py`, `report_table.py` | The file, saved beside the answers' evaluations, and what the command prints |
+
+The file records the labels it scored (the answers' evaluation and the run they come from), then one run per extractor: its description, settings, price, the models that answered with how many facts each read, its scores, overall and by category, and each fact with its label, the extractor's verdict, how sure it was, the model, each metric's value, the tokens, the cost and the time. `tests/arbiter/evaluation/test_recorded_answers.py` refuses a tracked file recorded `-dirty`.
+
+The tests call no model: `ScriptedExtractor` gives verdicts in their place, and the two extractors' requests go to a fake HTTP transport.
 
 ## Running the RAG on a new machine
 
