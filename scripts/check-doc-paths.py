@@ -23,8 +23,6 @@ PLANNED_PATHS = {
     "docs/rulings/": "the design's rulings, created with the first one",
     "dao/game/GameDaoDatabase": "the game server's recipe for a database",
     "dao/notification/GameNotificationDaoDatabase": "the game server's recipe for a database",
-    "evals/extractors/": "the key-fact extractors' evaluations, created with the first one, once the labels have "
-                         "verdicts",
 }
 """Paths the instructions name before they exist, each with the reason."""
 
