@@ -24,6 +24,7 @@ from dataclasses import asdict
 from arbiter.evaluation.answer_scores import AnswerResult, AnswerScores
 from arbiter.evaluation.runs import AnswerEvaluation
 from rag.evaluation.evaluation_json import convert_metric_descriptions
+from rag.evaluation.runs import Layers
 
 
 def convert_evaluation_to_json(evaluation: AnswerEvaluation) -> str:
@@ -80,6 +81,19 @@ def convert_answer_result(result: AnswerResult) -> dict:
     document["cost_dollars"] = result.cost_dollars
     document["seconds"] = result.seconds
     return document
+
+
+def find_recorded_answers(document: dict, layers: Layers) -> dict[str, str]:
+    """The text of each answer the run named by `layers` recorded, by its question's id. A question it gave no answer
+    to is left out."""
+    for run in document["runs"]:
+        if Layers(**run["layers"]) == layers:
+            answers = {}
+            for question in run["questions"]:
+                if question["answer"] is not None:
+                    answers[question["question_id"]] = question["answer"]["answer"]
+            return answers
+    raise LookupError(f"The evaluation has no run of {layers}")
 
 
 def name_evaluation(evaluation: AnswerEvaluation) -> str:

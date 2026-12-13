@@ -1,0 +1,1133 @@
+{
+ "dataset": {
+  "version": "v2",
+  "split": "dev"
+ },
+ "answers_evaluation": "v2/dev/2026-11-13T14-09-51Z.json",
+ "layers": {
+  "retriever": "rrf-bm25-dense",
+  "expand": "refs",
+  "rerank": "minilm-l6",
+  "context": "top10-plus-named-cards-refs",
+  "answer": "claude-haiku-5.5"
+ },
+ "verdicts": {
+  "states": "The answer says the fact, in any words and with the same numbers. A fact with a condition counts only if the answer states the condition too.",
+  "contradicts": "The answer says something that makes the fact false: another number, another card or another outcome.",
+  "not_mentioned": "The answer neither states the fact nor contradicts it."
+ },
+ "answers": [
+  {
+   "question_id": "echo+modify/ember.ash-warden/ember.roaring-pyre/neutral.tempest",
+   "category": "interaction",
+   "question": "I have Ash Warden on my board, and my opponent has no unit. What happens if I cast Roaring Pyre and then cast Tempest?",
+   "answer": "Casting Roaring Pyre first gives your units +3/+0 until end of turn, so Ash Warden's Cinder Bite deals 7 damage instead of 4 while the buff lasts. Casting Tempest then destroys all units, including Ash Warden, which sends it to the graveyard. Ash Warden dies, so its Cinder Bite has Echo 50 and is replayed without paying its cost. Tempest resolves completely first, then the echo happens. The echo replays Cinder Bite as printed, so the Roaring Pyre bonus is lost and the echo deals 4 x 50% = 2 damage. Its target is chosen anew under attack targeting rules. The opponent has no unit, so the opponent player is a valid target and takes 2 damage to their HP. Roaring Pyre's bonus does nothing once Ash Warden is destroyed.",
+   "facts": [
+    {
+     "fact": "Ash Warden gets +3/+0 until end of turn.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden died: Cinder Bite echoes at 50%.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent takes 2 damage.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "echo+modify/ember.ash-warden/tide.reefkeeper:swell/neutral.tempest",
+   "category": "interaction",
+   "question": "I have Ash Warden and Reefkeeper on my board, and my opponent has no unit. What happens if I use Reefkeeper's Swell and then cast Tempest?",
+   "answer": "Swell resolves first: all your units get +1/+1, so Reefkeeper and Ash Warden each gain 1 defense (the context does not say whether it lasts past this turn, but that does not change the result). Tempest then destroys all units, including Reefkeeper and Ash Warden. Destroy sends a unit to the graveyard whatever its defense, and Tempest has no target, so the opponent having no units does not matter. Swell's +1/+1 does not protect anything. Reefkeeper's Spine Lash has no Echo, so nothing happens from it. Ash Warden's Cinder Bite has Echo 50, and the context suggests that if the unit dies, its Echo replays Cinder Bite for free, with a new target chosen by you: 4 damage halved to 2. Because your opponent has no unit, they can be targeted, so they would take 2 damage. The context does not say whether destruction counts as dying, though. The rule that defines death is not provided, so this part of the answer is uncertain. Echo replays the ability as printed, so Swell's bonus does not increase the echo's damage.",
+   "facts": [
+    {
+     "fact": "Reefkeeper gets +1/+1.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden gets +1/+1.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Reefkeeper is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden died: Cinder Bite echoes at 50%.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Your opponent takes 2 damage.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "echo+modify/ember.ashborn-drake/ember.roaring-pyre/neutral.tempest",
+   "category": "interaction",
+   "question": "I have Ashborn Drake on my board, and my opponent has no units. What happens if I cast Roaring Pyre and then Tempest?",
+   "answer": "Roaring Pyre first resolves fully: all your units get +3/+0 until end of turn, so Ashborn Drake's Inferno Breath deals 10 damage until the end of the turn. Then Tempest resolves and destroys all units, including your Drake, which goes to the graveyard, and the opponent has no units to lose. Only after Tempest finishes does the Drake's Echo 200 on Inferno Breath trigger. The echo is replayed without paying its cost, and it uses the printed 7 damage, not the boosted 10, because the +3 was lost when the Drake died. Echo 200 doubles the value, so it deals 14 damage. Its new target is chosen by you, and since the opponent has no unit on the board, the opponent player is a valid target, so the opponent takes 14 damage to their HP. The echo cannot be intercepted and is not an attack.",
+   "facts": [
+    {
+     "fact": "Ashborn Drake gets +3/+0 until end of turn.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake died: Inferno Breath echoes at 200%.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent takes 14 damage.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "echo+modify/ember.ashborn-drake/ember.ash-warden:kindle/neutral.tempest",
+   "category": "interaction",
+   "question": "I have Ashborn Drake and Ash Warden on my board, and my opponent has no units. What happens if I use Ash Warden's Kindle and then cast Tempest?",
+   "answer": "Tempest destroys all units, including your own. Destroy sends each unit to the graveyard whatever its defense (8.2), and Ashborn Drake and Ash Warden are both units on your board, so both go. Kindle's +2/+0 does not stop this: it only adds damage to attack abilities (8.5), and it has no protection effect. Kindle does not change Tempest's result, though it may still be worth using before Tempest if you want a last-moment damage bonus for Ash Warden's Cinder Bite. Whether the destroyed units' Echo abilities then trigger depends on whether destruction counts as dying (rule 9.3), which is not in the rules I have. If it does, each Echo replays its attack as printed, without paying its cost (11.1.1). Its values are scaled by X%, rounded down (11.1.2), and Kindle's +2 is lost on death (11.1.9). Ashborn Drake's Inferno Breath (Echo 200) would deal 7 × 3 = 21 damage, and Ash Warden's Cinder Bite (Echo 50) would deal 4 × 50% = 2 damage. Since your opponent has no units, each echo may target the opponent player directly (7.3, 11.1.3). I can't confirm the death-trigger part from the given context.",
+   "facts": [
+    {
+     "fact": "Ash Warden gets +2/+0 until end of turn.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Ashborn Drake gets +2/+0 until end of turn.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Ash Warden is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ash Warden died: Cinder Bite echoes at 50%.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Your opponent takes 2 damage.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Ashborn Drake died: Inferno Breath echoes at 200%.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Your opponent takes 14 damage.",
+     "verdict": "contradicts"
+    }
+   ]
+  },
+  {
+   "question_id": "echo+modify/ember.ashborn-drake/tide.reefkeeper:swell/neutral.tempest",
+   "category": "interaction",
+   "question": "I have Ashborn Drake and Reefkeeper on my board, and my opponent has no unit. What happens if I use Reefkeeper's Swell and then cast Tempest?",
+   "answer": "Swell gives all your units +1/+1, so Reefkeeper and Ashborn Drake each gain 1 defense, but this does not save them. Tempest destroys all units, and destroy sends a unit to the graveyard whatever its defense (8.2). Both units go to the graveyard, and the +1/+1 is irrelevant. Your opponent has no units, so Tempest's destroy effect has no other targets. Whether Ashborn Drake's Echo 200 then triggers depends on whether destruction counts as dying (9.3), and the rule defining that is not in my context, so I cannot confirm it. If it does trigger, Inferno Breath's 7 damage is replayed at 200% (14 damage) to a new target of your choice; with the opponent having no units, that target can be the opponent player (7.3). Reefkeeper has no Echo, so it adds nothing. Also, the context does not say whether Swell's bonus is permanent or lasts until end of turn, but that does not change the result.",
+   "facts": [
+    {
+     "fact": "Reefkeeper gets +1/+1.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake gets +1/+1.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Reefkeeper is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Ashborn Drake died: Inferno Breath echoes at 200%.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Your opponent takes 14 damage.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/ember.cinderling/tide.shoal-sprite/neutral.tempest/20-hp",
+   "category": "multi-step",
+   "question": "My opponent has Cinderling, then Shoal Sprite, which arrived after Cinderling. I have 20 HP. What happens if I cast Tempest?",
+   "answer": "Tempest destroys all units, including your opponent's Cinderling and Shoal Sprite, so both Death abilities trigger. Tempest resolves completely first. Cinderling's Death deals 2 damage to you, so you go from 20 HP to 18 HP. Shoal Sprite's Death makes your opponent draw 1 card. The context does not give the order in which the two Death abilities resolve (rule 9.8 is referenced but not provided), but neither result depends on that order. The context also does not say what happens if your opponent's deck is empty when they draw.",
+   "facts": [
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Tempest goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/ember.cinderling/tide.shoal-sprite/neutral.tempest/2-hp",
+   "category": "multi-step",
+   "question": "My opponent has Cinderling and then Shoal Sprite, which arrived after it. I have 2 HP. What happens if I cast Tempest?",
+   "answer": "Tempest resolves first and destroys all units, including your opponent's Cinderling and Shoal Sprite (Destroy sends them to the graveyard whatever their defense). Both are sacrificed or destroyed, so both Death abilities trigger. You are the active player, but you have no units, so your opponent's triggers resolve next, in the order their units arrived: Cinderling first, then Shoal Sprite. Cinderling's Death deals 2 damage to your opponent, which is you, so you go from 2 HP to 0 and lose under rule 1.2. Shoal Sprite's Death (draw 1 card) would make your opponent draw a card, but it does not change the result. The context does not say whether that draw still resolves after the game has ended, so I cannot confirm that detail. In short, casting Tempest with 2 HP while your opponent has Cinderling on the board loses you the game.",
+   "facts": [
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Tempest goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You lose: you are at 0 HP.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/ember.cinderling/tide.shoal-sprite/ember.cinderfall/20-hp",
+   "category": "multi-step",
+   "question": "My opponent has Cinderling, followed by Shoal Sprite, which arrived after it. I have 20 HP. What happens if I cast Cinderfall?",
+   "answer": "Cinderfall resolves first: it deals 4 damage to each of your opponent's units. Cinderling has 2 defense and Shoal Sprite has 2 defense, so both take 4 damage and are destroyed. Both have Death abilities, which wait until Cinderfall has fully resolved. Since you are the active player, your abilities would resolve first, but you have none, so the opponent's two Death abilities resolve in arrival order. Cinderling was there first, so its Death deals 2 damage to your opponent's opponent, which is you: you go from 20 HP to 18 HP. Then Shoal Sprite's Death makes its controller, your opponent, draw 1 card. Your HP ends at 18.",
+   "facts": [
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderfall goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/ember.cinderling/tide.shoal-sprite/ember.cinderfall/2-hp",
+   "category": "multi-step",
+   "question": "My opponent has Cinderling, then Shoal Sprite, which arrived after it, and I have 2 HP. What happens if I cast Cinderfall?",
+   "answer": "Cinderfall resolves first: it deals 4 damage to each enemy unit. Cinderling (2 defense) and Shoal Sprite (2 defense) both take 4 damage, which removes their defense, so both are destroyed. Their Death abilities then trigger, and the opponent's abilities resolve in arrival order: Cinderling first, then Shoal Sprite. Cinderling's Death deals 2 damage to your opponent, which is you. You have 2 HP, so you drop to 0 and lose, since a player wins when the opponent's HP drops to 0 or less. Shoal Sprite's Death (draw 1 card for its controller) resolves after that. The context does not say whether the game ends before that draw happens, so I can't say whether it takes place.",
+   "facts": [
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderfall goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You lose: you are at 0 HP.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/tide.shoal-sprite/ember.cinderling/neutral.tempest/20-hp",
+   "category": "multi-step",
+   "question": "My opponent has Shoal Sprite, then Cinderling, which arrived after it, and I have 20 HP. What happens if I cast Tempest?",
+   "answer": "Tempest resolves first: it destroys all units, including your opponent's Shoal Sprite and Cinderling, and you take no damage from the spell itself. Then both Death abilities trigger at the same time. Because both units belong to your opponent, the order is set by when they arrived: Shoal Sprite resolves first, so your opponent draws 1 card. Cinderling resolves next, dealing 2 damage to its controller's opponent, which is you. Your HP goes from 20 to 18.",
+   "facts": [
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Tempest goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/tide.shoal-sprite/ember.cinderling/neutral.tempest/2-hp",
+   "category": "multi-step",
+   "question": "My opponent has Shoal Sprite and Cinderling, which arrived after Shoal Sprite. I have 2 HP. What happens if I cast Tempest?",
+   "answer": "Casting Tempest destroys all units on both sides, including your opponent's Shoal Sprite and Cinderling. Tempest resolves completely first, then the Death abilities wait in order. Both units are the opponent's, and Shoal Sprite arrived first, so its Death ability resolves first: the opponent draws 1 card. Then Cinderling's Death ability resolves and deals 2 damage to its controller's opponent, which is you. You go from 2 HP to 0 HP, so you lose, because your opponent's HP does not drop to 0 and the game is not a draw.",
+   "facts": [
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Tempest goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You lose: you are at 0 HP.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/tide.shoal-sprite/ember.cinderling/ember.cinderfall/20-hp",
+   "category": "multi-step",
+   "question": "My opponent has Shoal Sprite, then Cinderling, which arrived after it, and I have 20 HP. What happens if I cast Cinderfall?",
+   "answer": "Cinderfall resolves first: it deals 4 damage to each of your opponent's units. Shoal Sprite (2 defense) and Cinderling (2 defense) both drop to 0 defense and are destroyed, so each Death ability triggers. Cinderfall finishes resolving before those abilities go on the stack. Both triggers belong to your opponent, who is the active player for neither of them, so they resolve in board order, earliest first. Shoal Sprite's Death resolves first: your opponent draws 1 card. Cinderling's Death resolves next: it deals 2 damage to its controller's opponent, which is you, so your HP goes from 20 to 18. Final result: you are at 18 HP, your opponent has drawn 1 card, and both of their units are gone.",
+   "facts": [
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderfall goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "death+trigger-order/tide.shoal-sprite/ember.cinderling/ember.cinderfall/2-hp",
+   "category": "multi-step",
+   "question": "My opponent has Shoal Sprite and then Cinderling, which arrived after Shoal Sprite. I have 2 HP. What happens if I cast Cinderfall?",
+   "answer": "Cinderfall resolves first: it deals 4 damage to each enemy unit. Shoal Sprite (2 defense) and Cinderling (2 defense) both drop to 0 defense and are destroyed at the same time, so both Death abilities trigger. You are the active player, so your triggers resolve first, but you have none. Your opponent's triggers then resolve in board order, Shoal Sprite before Cinderling. Shoal Sprite's Death makes your opponent draw 1 card. Cinderling's Death deals 2 damage to your opponent, which is you, taking you from 2 HP to 0 HP. You drop to 0 HP, so you lose, since your opponent is still above 0 HP and the game is not a draw.",
+   "facts": [
+    {
+     "fact": "Shoal Sprite is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderfall goes to your graveyard.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "Shoal Sprite triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Your opponent draws a card.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Cinderling triggers its Death ability.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You take 2 damage.",
+     "verdict": "states"
+    },
+    {
+     "fact": "You lose: you are at 0 HP.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "aura+end/full/tide.coral-font/neutral.shardbreak-pulse",
+   "category": "interaction",
+   "question": "My opponent has Coral Font and a Shardling boosted to 5 defense out of 5. What happens if I cast Shardbreak Pulse on Coral Font?",
+   "answer": "Shardbreak Pulse destroys Coral Font, a relic, and sends it to the graveyard. Coral Font's aura, All your units have +1/+2, stops applying the moment it leaves the board. Your opponent's Shardling loses that +1/+2. Its max defense goes from 5 to 3, since its base is 3. Its current defense also drops, and because it was at full 5 of 5, it should end at 3 of 3. The context does not spell out the exact rule for how current defense changes when a bonus ends (rule 8.5 is cited but not provided), so the 3 of 3 result relies on the rule that current defense never ends above max defense.",
+   "facts": [
+    {
+     "fact": "Coral Font is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shardling loses the +1/+2 of Coral Font.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shardling has 3 defense, out of 3.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "aura+end/damaged/tide.coral-font/neutral.shardbreak-pulse",
+   "category": "interaction",
+   "question": "My opponent has Coral Font and a Shardling that it boosts to 3 defense out of 5. What happens if I cast Shardbreak Pulse on Coral Font?",
+   "answer": "Shardbreak Pulse is a spell that destroys an enemy relic, and Coral Font is your opponent's relic, so it is destroyed and goes to the graveyard. Coral Font's aura (all your units have +1/+2) then stops applying. Under the aura rules, the defense bonus ends like an expiring bonus, so your opponent's Shardling loses the +1/+2: its max defense drops from 5 to 3 (its base 3 defense). The rules I have do not cover how its current defense is adjusted when a bonus expires (rule 8.5 is not in my context), so I cannot confirm the exact current defense figure after the Font is gone.",
+   "facts": [
+    {
+     "fact": "Coral Font is destroyed.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shardling loses the +1/+2 of Coral Font.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Shardling has 3 defense, out of 3.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "card/neutral.binding-thread/faction",
+   "category": "factual",
+   "question": "What faction is Binding Thread in?",
+   "answer": "Binding Thread is a Neutral spell. It costs 1 Shard and links two units.",
+   "facts": [
+    {
+     "fact": "Binding Thread is a neutral card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/neutral.binding-thread/cost",
+   "category": "factual",
+   "question": "How much does Binding Thread cost?",
+   "answer": "Binding Thread costs 1 Shard. It is a Neutral spell and its printed cost is 1 Shard.",
+   "facts": [
+    {
+     "fact": "Binding Thread costs 1 Shard.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/neutral.binding-thread/effects",
+   "category": "factual",
+   "question": "What does Binding Thread do?",
+   "answer": "Binding Thread is a neutral spell costing 1 Shard. It links two units, which can be allied or enemy, including one from each side. Once linked, damage dealt to either unit is shared: the unit hit takes half the damage, rounded up, and the linked unit takes the rest. The shared portion is not shared again. Only damage is shared; destruction, debuffs, freeze and return to hand are not. The link breaks when either unit leaves the board, and a unit can only have one link, so an already linked unit cannot be chosen for a new Link.",
+   "facts": [
+    {
+     "fact": "Binding Thread: \"Link two units.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/faction",
+   "category": "factual",
+   "question": "What faction is Root Sentinel in?",
+   "answer": "Root Sentinel is a Root card. Its card text reads \"Root unit,\" and every card has a faction, so its faction is Root.",
+   "facts": [
+    {
+     "fact": "Root Sentinel is a Root card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/cost",
+   "category": "factual",
+   "question": "How much does Root Sentinel cost?",
+   "answer": "Root Sentinel costs 2 Shards.",
+   "facts": [
+    {
+     "fact": "Root Sentinel costs 2 Shards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/keywords",
+   "category": "factual",
+   "question": "What keywords does Root Sentinel have?",
+   "answer": "Root Sentinel has the Anchor keyword. Anchor means the unit is protected from its arrival until the start of its controller's next turn, and while protected it cannot leave the board by destruction, return to hand, sacrifice, or death at 0 defense. Its other abilities are Root Slam (2 Shards): Deal 4 damage to the target.",
+   "facts": [
+    {
+     "fact": "Root Sentinel has Anchor.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/defense",
+   "category": "factual",
+   "question": "How much defense does Root Sentinel have?",
+   "answer": "Root Sentinel has 5 defense.",
+   "facts": [
+    {
+     "fact": "Root Sentinel has 5 defense.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/attacks",
+   "category": "factual",
+   "question": "What attack abilities does Root Sentinel have?",
+   "answer": "Root Sentinel has one attack ability listed on its card: Root Slam, which costs 2 Shards and deals 4 damage to the target.",
+   "facts": [
+    {
+     "fact": "Root Sentinel has 1 attack ability: Root Slam.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/root.root-sentinel/attack-1",
+   "category": "factual",
+   "question": "What does Root Sentinel's Root Slam cost, and what does it do?",
+   "answer": "Root Slam costs 2 Shards. It deals 4 damage to the target. Damage removes that much defense from a unit, or HP from a player.",
+   "facts": [
+    {
+     "fact": "Root Sentinel's Root Slam costs 2 Shards.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Root Sentinel's Root Slam: \"Deal 4 damage to the target.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.brinesong/faction",
+   "category": "factual",
+   "question": "What faction does Brinesong belong to?",
+   "answer": "Brinesong belongs to the Tide faction. It is a Tide spell that costs 2 Shards.",
+   "facts": [
+    {
+     "fact": "Brinesong is a Tide card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.brinesong/cost",
+   "category": "factual",
+   "question": "How much does Brinesong cost?",
+   "answer": "Brinesong costs 2 Shards. It is a Tide spell with a printed cost of 2 Shards, and no aura or overcharge changes it here.",
+   "facts": [
+    {
+     "fact": "Brinesong costs 2 Shards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.brinesong/effects",
+   "category": "factual",
+   "question": "What does Brinesong do?",
+   "answer": "Brinesong is a Tide spell costing 2 Shards. When it resolves, your opponent discards 1 card of their choice, and then you draw 1 card.",
+   "facts": [
+    {
+     "fact": "Brinesong: \"Your opponent discards 1 card of their choice. Draw 1 card.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.coral-font/faction",
+   "category": "factual",
+   "question": "Which faction is Coral Font in?",
+   "answer": "Coral Font is a Tide card. Its card text reads \"Tide relic\", so its faction is Tide. It costs 3 Shards and gives all your units +1/+2.",
+   "facts": [
+    {
+     "fact": "Coral Font is a Tide card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.coral-font/cost",
+   "category": "factual",
+   "question": "How much does Coral Font cost?",
+   "answer": "Coral Font is a Tide relic that costs 3 Shards.",
+   "facts": [
+    {
+     "fact": "Coral Font costs 3 Shards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.coral-font/abilities",
+   "category": "factual",
+   "question": "What does Coral Font do?",
+   "answer": "Coral Font is a Tide relic that costs 3 Shards. While it is on the board, all your units get +1/+2 (an aura: a stat bonus for your group of units, per 8.14).",
+   "facts": [
+    {
+     "fact": "Coral Font: \"All your units have +1/+2.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/faction",
+   "category": "factual",
+   "question": "What faction is Reefkeeper in?",
+   "answer": "Reefkeeper is a Tide unit.",
+   "facts": [
+    {
+     "fact": "Reefkeeper is a Tide card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/cost",
+   "category": "factual",
+   "question": "How much does Reefkeeper cost?",
+   "answer": "Reefkeeper costs 3 Shards.",
+   "facts": [
+    {
+     "fact": "Reefkeeper costs 3 Shards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/defense",
+   "category": "factual",
+   "question": "How much defense does Reefkeeper have?",
+   "answer": "Reefkeeper has 6 defense.",
+   "facts": [
+    {
+     "fact": "Reefkeeper has 6 defense.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/attacks",
+   "category": "factual",
+   "question": "What attack abilities does Reefkeeper have?",
+   "answer": "Reefkeeper has two attack abilities: Spine Lash (2 Shards), which deals 4 damage to the target, and Swell (2 Shards), which gives all your units +1/+1. Spine Lash has a single target. Swell has no target: it affects your own units, so it cannot be intercepted, but it still counts as the unit's attack for the turn.",
+   "facts": [
+    {
+     "fact": "Reefkeeper has 2 attack abilities: Spine Lash and Swell.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/attack-1",
+   "category": "factual",
+   "question": "How much does Reefkeeper's Spine Lash cost, and what does it do?",
+   "answer": "Spine Lash costs 2 Shards. It deals 4 damage to the target.",
+   "facts": [
+    {
+     "fact": "Reefkeeper's Spine Lash costs 2 Shards.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Reefkeeper's Spine Lash: \"Deal 4 damage to the target.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "card/tide.reefkeeper/attack-2",
+   "category": "factual",
+   "question": "What does Reefkeeper's Swell cost, and what does it do?",
+   "answer": "Swell costs 2 Shards. It gives all of your units +1/+1. For each unit, that means +1 to the damage of each of its attack abilities that deals damage, and +1 to its max defense and current defense. The card text gives no end-of-turn duration, so the bonus is permanent rather than temporary.",
+   "facts": [
+    {
+     "fact": "Reefkeeper's Swell costs 2 Shards.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Reefkeeper's Swell: \"Give all your units +1/+1.\"",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/ember-starter/card-count/+ember.kiln-wyrm",
+   "category": "deck-building",
+   "question": "Can I use this deck?\n\nFaction: Ember\n2× Ash Warden\n2× Ashborn Drake\n2× Binding Thread\n2× Blaze Mastiff\n2× Cinderfall\n2× Cinderling\n2× Crystal Rupture\n2× Ember Lance\n2× Flamebound Zealot\n1× Kiln Wyrm\n2× Pyre Offering\n2× Rise from Cinders\n2× Roaring Pyre\n2× Shard Construct\n2× Shardling\n2× Spark Dart",
+   "answer": "Yes, as far as faction rules go. Rule 2.2 says a deck contains cards from a single faction (Ember, Tide or Root) plus neutral cards. Every card in this list is either Ember or Neutral: the Ember cards are Ash Warden, Ashborn Drake, Blaze Mastiff, Cinderfall, Cinderling, Ember Lance, Flamebound Zealot, Kiln Wyrm, Pyre Offering, Rise from Cinders, Roaring Pyre, and Spark Dart. The Neutral cards are Binding Thread, Crystal Rupture, Shard Construct and Shardling. No Tide or Root cards are included. The context does not give the deck size or the copy limit per card, so I cannot confirm the deck meets those requirements.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "contradicts"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/ember-starter/card-count/+neutral.tempest",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Ember\n2× Ash Warden\n2× Ashborn Drake\n2× Binding Thread\n2× Blaze Mastiff\n2× Cinderfall\n2× Cinderling\n2× Crystal Rupture\n2× Ember Lance\n2× Flamebound Zealot\n2× Pyre Offering\n2× Rise from Cinders\n2× Roaring Pyre\n2× Shard Construct\n2× Shardling\n2× Spark Dart\n1× Tempest",
+   "answer": "Yes, as far as the rules given here go. Rule 2.2 says a deck contains cards from a single faction (Ember, Tide or Root) plus neutral cards. This deck is Ember, and every card in it is either Ember or Neutral: Binding Thread, Crystal Rupture, Shard Construct, Shardling and Tempest are Neutral, and the rest are Ember. The context does not state a minimum or maximum deck size or a limit on copies of a card, so this answer does not confirm those parts of legality.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "contradicts"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/ember-starter/card-count/-ember.roaring-pyre",
+   "category": "deck-building",
+   "question": "Can I play this deck?\n\nFaction: Ember\n2× Ash Warden\n2× Ashborn Drake\n2× Binding Thread\n2× Blaze Mastiff\n2× Cinderfall\n2× Cinderling\n2× Crystal Rupture\n2× Ember Lance\n2× Flamebound Zealot\n2× Pyre Offering\n2× Rise from Cinders\n1× Roaring Pyre\n2× Shard Construct\n2× Shardling\n2× Spark Dart",
+   "answer": "Yes, as far as the faction rule goes. The deck is Ember, and every card is either Ember or Neutral. Ember is the single faction, and Binding Thread, Crystal Rupture, Shard Construct and Shardling are Neutral, which is allowed alongside it. The 29 cards listed are all Ember or Neutral, so the faction rule is met. The rules I have do not give a deck size or copy limit, so I cannot confirm anything beyond the faction rule.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "contradicts"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/ember-starter/card-count/-ember.ember-lance",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Ember\n2× Ash Warden\n2× Ashborn Drake\n2× Binding Thread\n2× Blaze Mastiff\n2× Cinderfall\n2× Cinderling\n2× Crystal Rupture\n1× Ember Lance\n2× Flamebound Zealot\n2× Pyre Offering\n2× Rise from Cinders\n2× Roaring Pyre\n2× Shard Construct\n2× Shardling\n2× Spark Dart",
+   "answer": "The context cannot confirm this deck is legal. Every card is Ember or Neutral (Binding Thread, Crystal Rupture, Shard Construct and Shardling are Neutral), so the faction rule is met: a deck uses one faction plus neutral cards. The context has no rule on deck size or copies per card, and the deck has 31 cards with 2 copies of most cards and 1 Ember Lance, so those limits are unverified.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "not_mentioned"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "contradicts"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/root-starter/card-count/+neutral.binding-thread",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Root\n2× Binding Thread\n2× Bramble Warden\n2× Crystal Rupture\n2× Deepening Roots\n2× Heartwood Shrine\n2× Mossmender\n2× Oakheart Guardian\n2× Renewing Sap\n2× Root Sentinel\n2× Seedmother\n2× Shard Construct\n2× Shardling\n2× Sproutcaller\n1× Tempest\n2× Thornback Ancient\n2× Verdant Burst",
+   "answer": "No, the deck is not legal. It contains 31 cards and a deck must contain exactly 30. Removing any one card (for example one copy of a card you have two of) would fix the count. The rest of the list is fine: every card is Root or Neutral, which is allowed, and no card has more than 2 copies.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/root-starter/card-count/+root.briarwall-sentry",
+   "category": "deck-building",
+   "question": "Can I use this deck?\n\nFaction: Root\n1× Binding Thread\n2× Bramble Warden\n1× Briarwall Sentry\n2× Crystal Rupture\n2× Deepening Roots\n2× Heartwood Shrine\n2× Mossmender\n2× Oakheart Guardian\n2× Renewing Sap\n2× Root Sentinel\n2× Seedmother\n2× Shard Construct\n2× Shardling\n2× Sproutcaller\n1× Tempest\n2× Thornback Ancient\n2× Verdant Burst",
+   "answer": "No, not as listed. The deck has 31 cards, but a deck must contain exactly 30. Remove one card to make it legal. The rest is fine: every card is Root or Neutral, which is allowed, and no card has more than 2 copies. Tempest is only 1 copy, which is also allowed.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/root-starter/card-count/-root.heartwood-shrine",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Root\n1× Binding Thread\n2× Bramble Warden\n2× Crystal Rupture\n2× Deepening Roots\n1× Heartwood Shrine\n2× Mossmender\n2× Oakheart Guardian\n2× Renewing Sap\n2× Root Sentinel\n2× Seedmother\n2× Shard Construct\n2× Shardling\n2× Sproutcaller\n1× Tempest\n2× Thornback Ancient\n2× Verdant Burst",
+   "answer": "No, the deck is not legal. It contains 29 cards, but a deck must contain exactly 30 cards. Adding one more card would make it legal, provided that card is a Root card, a neutral card, or a copy within the 2-copy limit. The rest of the deck passes the other checks: every card is either Root or Neutral, and no card has more than 2 copies (Binding Thread, Heartwood Shrine and Tempest have 1 each).",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/root-starter/card-count/-neutral.tempest",
+   "category": "deck-building",
+   "question": "Can I play this deck?\n\nFaction: Root\n1× Binding Thread\n2× Bramble Warden\n2× Crystal Rupture\n2× Deepening Roots\n2× Heartwood Shrine\n2× Mossmender\n2× Oakheart Guardian\n2× Renewing Sap\n2× Root Sentinel\n2× Seedmother\n2× Shard Construct\n2× Shardling\n2× Sproutcaller\n2× Thornback Ancient\n2× Verdant Burst",
+   "answer": "No, not as listed. The deck has 29 cards, but a deck must contain exactly 30 cards. Add one more card to reach 30. The faction rule is satisfied: every Root card is Root and the neutral cards (Binding Thread, Crystal Rupture, Shard Construct, Shardling) are allowed. No card exceeds the limit of 2 copies. You may add one more copy of Binding Thread, since you run only 1, or any other non-token card that you have fewer than 2 copies of. Tokens such as Sprout cannot go in the deck.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/tide-starter/card-count/+tide.spring-tide",
+   "category": "deck-building",
+   "question": "Can I play this deck?\n\nFaction: Tide\n1× Binding Thread\n2× Brine Adept\n2× Brinesong\n2× Coral Font\n2× Crystal Rupture\n2× Deepcurrent Behemoth\n2× Mire Eel\n2× Moonpull\n2× Pearl Oracle\n2× Receding Wave\n2× Reefkeeper\n2× Rime Snare\n2× Shard Construct\n2× Shardling\n2× Shoal Sprite\n2× Spring Tide",
+   "answer": "No, not as written. The deck has 31 cards: 1 Binding Thread, 2 each of the other 15 listed cards. A deck must contain exactly 30 cards, so remove one card (for example, one copy of any 2-copy card) to make it legal. The faction check passes: every non-neutral card is Tide, and the neutral cards (Binding Thread, Crystal Rupture, Shard Construct, Shardling) are allowed.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/tide-starter/card-count/+neutral.tempest",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Tide\n1× Binding Thread\n2× Brine Adept\n2× Brinesong\n2× Coral Font\n2× Crystal Rupture\n2× Deepcurrent Behemoth\n2× Mire Eel\n2× Moonpull\n2× Pearl Oracle\n2× Receding Wave\n2× Reefkeeper\n2× Rime Snare\n2× Shard Construct\n2× Shardling\n2× Shoal Sprite\n1× Spring Tide\n1× Tempest",
+   "answer": "No, the deck is not legal. It contains 31 cards (1 Binding Thread, 2 each of 14 cards, 1 Spring Tide, 1 Tempest), but a deck must contain exactly 30 cards. Remove one card, such as one copy of Tempest or Spring Tide. The rest is legal: every card is Tide or neutral, and no card has more than 2 copies.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 31 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/tide-starter/card-count/-tide.shoal-sprite",
+   "category": "deck-building",
+   "question": "Can I use this deck?\n\nFaction: Tide\n1× Binding Thread\n2× Brine Adept\n2× Brinesong\n2× Coral Font\n2× Crystal Rupture\n2× Deepcurrent Behemoth\n2× Mire Eel\n2× Moonpull\n2× Pearl Oracle\n2× Receding Wave\n2× Reefkeeper\n2× Rime Snare\n2× Shard Construct\n2× Shardling\n1× Shoal Sprite\n1× Spring Tide",
+   "answer": "Yes, as far as the rules in this context go. Every card is either a Tide card or a neutral card (Binding Thread, Crystal Rupture, Shard Construct and Shardling are neutral), so the deck uses only one faction plus neutrals. No card appears more than 2 times. The context has no deck size rule, so the 29-card count is not checked here.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "contradicts"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "not_mentioned"
+    }
+   ]
+  },
+  {
+   "question_id": "deck/tide-starter/card-count/-tide.pearl-oracle",
+   "category": "deck-building",
+   "question": "Is this deck legal?\n\nFaction: Tide\n1× Binding Thread\n2× Brine Adept\n2× Brinesong\n2× Coral Font\n2× Crystal Rupture\n2× Deepcurrent Behemoth\n2× Mire Eel\n2× Moonpull\n1× Pearl Oracle\n2× Receding Wave\n2× Reefkeeper\n2× Rime Snare\n2× Shard Construct\n2× Shardling\n2× Shoal Sprite\n1× Spring Tide",
+   "answer": "No, the deck is not legal. It contains 29 cards, but a deck must contain exactly 30. The rest of the list passes: every card is either Tide or neutral, and no card has more than 2 copies. Adding one more card (a Tide or neutral card, with at most 2 copies of any one card) would make it legal.",
+   "facts": [
+    {
+     "fact": "The deck is not legal.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The deck has 29 cards, but a deck must contain exactly 30.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/2.2",
+   "category": "simple-rule",
+   "question": "Can I include cards from more than one faction in my deck?",
+   "answer": "No, not from more than one faction. A deck contains cards from a single faction (Ember, Tide or Root) plus neutral cards, so you may mix neutral cards in freely but all faction cards must come from one faction.",
+   "facts": [
+    {
+     "fact": "A deck contains cards from a single faction (Ember, Tide or Root) and neutral cards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/2.3",
+   "category": "simple-rule",
+   "question": "Can I include more than two copies of the same card in my deck?",
+   "answer": "No. A deck may contain at most 2 copies of the same card. A deck must also contain exactly 30 cards, all from a single faction (Ember, Tide or Root) plus neutral cards.",
+   "facts": [
+    {
+     "fact": "A deck contains at most 2 copies of the same card.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/3.1",
+   "category": "simple-rule",
+   "question": "What zones does each player have?",
+   "answer": "Each player has four zones: their deck, their hand, their board (units and relics), and their graveyard.",
+   "facts": [
+    {
+     "fact": "Each player has four zones: their deck, their hand, their board (units and relics) and their graveyard.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/3.2",
+   "category": "simple-rule",
+   "question": "During our game, are the cards in my deck face up or face down, and can either of us know their order?",
+   "answer": "Your deck is face down. Nobody knows the order of the cards, so neither you nor your opponent can know it.",
+   "facts": [
+    {
+     "fact": "Deck: face down.",
+     "verdict": "states"
+    },
+    {
+     "fact": "Nobody knows the order of the cards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/4.3",
+   "category": "simple-rule",
+   "question": "What do Shards pay for in a game?",
+   "answer": "Shards pay for playing cards and for attack abilities.",
+   "facts": [
+    {
+     "fact": "Shards pay for playing cards and for attack abilities.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/5.1.2",
+   "category": "simple-rule",
+   "question": "What do we do to prepare our decks and hands at the start of the game?",
+   "answer": "Deck building: build your deck from cards of a single faction (Ember, Tide or Root) plus neutral cards. Setup: shuffle your deck and draw 5 cards. You may once mulligan: shuffle your whole hand back into your deck, then draw one card fewer, so you hold 4 cards. Your opponent's faction is known to you from the start, but not their decklist or hand.",
+   "facts": [
+    {
+     "fact": "Setup: Each player shuffles their deck and draws 5 cards.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/5.5.2",
+   "category": "simple-rule",
+   "question": "When my opponent is resolving an effect, who chooses whether to intercept and makes choices the effect asks for, such as an echo’s new target or which cards to discard?",
+   "answer": "You do. During your opponent's turn, you are the non-active player, and you make the choices that rules or effects ask of you while they resolve. That includes deciding whether to intercept an attack that targets one of your units, and choosing an echo's new target (if it has a target) or which cards to discard when an effect asks for that.",
+   "facts": [
+    {
+     "fact": "During the opponent's turn: They can intercept (7.5), and they make the choices that rules or effects ask of them during a resolution (for example an echo's new target, 11.1.3, or which cards to discard, 8.7).",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/6.3",
+   "category": "simple-rule",
+   "question": "When I play a card, what happens to its cost and what happens to it afterward?",
+   "answer": "Playing a card: first you pay its cost. Its cost is its printed cost (or the cost of its next Fracture step), plus every cost change from auras, and minus 2 if you overcharge it. If the total is below 0, it costs 0. Overcharging is optional: when you play a card with Overcharge you may choose to overcharge it, and it then costs 2 Shards less, never below 0. Overcharge only reduces the cost of playing the card, never the cost of an attack ability. Then the card is resolved: a unit or relic arrives on the board and its Arrival abilities trigger; a spell applies its effect, then goes to the graveyard. A Fracture card instead applies its next step, and after a step that is not the last one it returns to its owner's hand instead of going to the graveyard, unless the hand is full, in which case it goes to the graveyard and its progress is lost. A Fracture card with a sacrifice cost pays it at each step.",
+   "facts": [
+    {
+     "fact": "Playing a card: the player pays its cost.",
+     "verdict": "states"
+    },
+    {
+     "fact": "A unit or relic arrives on the board and its \"Arrival\" abilities trigger.",
+     "verdict": "states"
+    },
+    {
+     "fact": "A spell applies its effect, then goes to the graveyard.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/6.7",
+   "category": "simple-rule",
+   "question": "If I return a modified, damaged card to my hand, what happens to its modifications and damage?",
+   "answer": "When a card is returned to hand, it loses all of its modifications and all of its damage (rule 6.7; rule 8.8 applies the same to units and relics returned by a Return to hand effect). It does not die, so nothing that triggers on dying happens. If your hand is full, the card goes to the graveyard instead, still without dying.",
+   "facts": [
+    {
+     "fact": "A card returned to hand loses all its modifications and all its damage.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/8.3",
+   "category": "simple-rule",
+   "question": "What does it mean to sacrifice a unit, and what happens to it?",
+   "answer": "To sacrifice a unit means to destroy one of your own units, whether as a cost of a card or as an effect. The sacrificed unit dies. A sacrifice is never partial: you can only play a card or use an ability if you can make every sacrifice it asks for. If you have more units than the effect asks for, you choose which one is sacrificed. An anchored unit can be sacrificed; it counts as sacrificed and the sacrifice is still paid, but it stays on the board, so it frees no place.",
+   "facts": [
+    {
+     "fact": "Sacrifice: the controller destroys one of their own units, as the cost of a card or as an effect.",
+     "verdict": "states"
+    },
+    {
+     "fact": "The sacrificed unit dies.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/11.3.3",
+   "category": "simple-rule",
+   "question": "My unit with Anchor is still protected. What happens if an effect tries to make it leave the board? And if I sacrifice it to pay a cost, does that still count?",
+   "answer": "While the unit is protected, nothing can make it leave the board: no destruction, no return to hand, no sacrifice, and no death at 0 defense. If an effect tries to make it leave, only that part of the effect is ignored, and the rest of the card still applies normally. If you sacrifice the anchored unit to pay a cost, the sacrifice still counts as paid, so the card's effect applies, but the unit stays on the board.",
+   "facts": [
+    {
+     "fact": "If an effect tries to make it leave the board, only that part of the effect is ignored; the rest of the card applies normally.",
+     "verdict": "states"
+    },
+    {
+     "fact": "A sacrifice still counts as paid.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/11.3.6",
+   "category": "simple-rule",
+   "question": "After my unit with Anchor is no longer protected, can it be destroyed, returned to hand, or sacrificed?",
+   "answer": "Yes. Once the protection is over, the unit can be destroyed, returned to hand or sacrificed normally again. Anchor protects a unit from its arrival until the start of its controller's next turn. While protected it can take damage and debuffs, but nothing can make it leave the board: no destruction, no return to hand, no sacrifice, and no death at 0 defense. If it drops to 0 defense while protected it is doomed, staying on the board and still able to intercept and attack; if its defense goes back above 0 it is no longer doomed. If the protection ends with its defense still at 0, it is destroyed at the end of that turn, unless a Turn end ability heals it first.",
+   "facts": [
+    {
+     "fact": "Once the protection is over, the unit can be destroyed, returned to hand or sacrificed normally again.",
+     "verdict": "states"
+    }
+   ]
+  },
+  {
+   "question_id": "rule/11.4.5",
+   "category": "simple-rule",
+   "question": "Can Overcharge reduce the cost of an attack ability, or does it only reduce the cost of playing a card?",
+   "answer": "No. Overcharge only reduces the cost of playing the card, never the cost of an attack ability. When a card with Overcharge is played, the player may choose to overcharge it, which makes it cost 2 Shards less (never below 0). Overcharge does not touch attack ability costs.",
+   "facts": [
+    {
+     "fact": "Overcharge only reduces the cost of playing the card, never the cost of an attack ability.",
+     "verdict": "states"
+    }
+   ]
+  }
+ ]
+}

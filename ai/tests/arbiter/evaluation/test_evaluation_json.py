@@ -1,10 +1,14 @@
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
+
+import pytest
 
 from arbiter.evaluation.answer_evaluation_repository import AnswerEvaluationRepositoryFile
 from arbiter.evaluation.answer_scores import (AnswerReport, AnswerResult, AnswerScores, list_metric_descriptions,
                                               report_answers)
-from arbiter.evaluation.evaluation_json import convert_evaluation_to_json, convert_scores, name_evaluation
+from arbiter.evaluation.evaluation_json import (convert_evaluation_to_json, convert_scores, find_recorded_answers,
+                                               name_evaluation)
 from arbiter.evaluation.runs import AnswerEvaluation, AnswerRun
 from arbiter.generation.completion import Price, Usage
 from rag.evaluation.runs import Layers
@@ -85,3 +89,24 @@ def test_saves_each_evaluation_as_a_new_file_beside_the_retrieval_s_reports(tmp_
     file = tmp_path / "evals" / "answers" / "v2" / "dev" / "2026-11-08T10-42-07Z.json"
     assert saved == str(file)
     assert json.loads(file.read_text(encoding="utf-8"))["code"] == "45c56b9"
+
+
+def test_finds_the_text_of_each_answer_a_run_recorded_and_leaves_out_a_question_with_no_answer():
+    document = json.loads(convert_evaluation_to_json(build_evaluation()))
+
+    assert find_recorded_answers(document, LAYERS) == {"rule/2.2": "…"}
+    with pytest.raises(LookupError):
+        find_recorded_answers(document, replace(LAYERS, context="top10-plus-named-cards-refs"))
+
+
+def test_finds_the_newest_evaluation_of_a_split_and_reads_it_back_as_written(tmp_path):
+    repository = AnswerEvaluationRepositoryFile(tmp_path)
+    assert repository.find_newest_evaluation_name("v2", "dev") is None
+    repository.save_evaluation(build_evaluation())
+    repository.save_evaluation(replace(build_evaluation(), evaluated_at=datetime(2026, 11, 9, tzinfo=timezone.utc),
+                                       code_commit="6173bc2"))
+
+    name = repository.find_newest_evaluation_name("v2", "dev")
+
+    assert name == "v2/dev/2026-11-09T00-00-00Z.json"
+    assert repository.read_evaluation(name)["code"] == "6173bc2"
