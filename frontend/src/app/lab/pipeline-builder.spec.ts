@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { EvaluationRun, Layers } from '../api/evaluation';
 import { Settings } from '../core/settings';
 import { bestRun, fixedStages, flowCounts, rankOf, stageNodes } from './builder-model';
+import { MetricCatalog } from './metric-catalog';
 import { PipelineBuilder } from './pipeline-builder';
+import { ANSWER_METRICS, answerRun } from './testing';
 
 function run(layers: Layers, recall: number, candidates: number): EvaluationRun {
   return {layers:{retriever:layers['retriever'] ?? null,expand:layers['expand'] ?? null,rerank:layers['rerank'] ?? null,answer:null},questions:[],
@@ -89,5 +91,23 @@ describe('Pipeline builder', () => {
 
     raised.click(); await fixture.whenStable();
     expect(place(host.querySelector('.strip .you')!)).toEqual(place(raised));
+  });
+  it('ends on what the answers scored, moving with the pipeline, and leads to a pipeline that has some', async () => {
+    const {fixture,host} = await builder({retriever:'bm25',expand:'refs',rerank:null,answer:null});
+    expect(host.querySelector('.answers')).toBeNull();
+    fixture.componentRef.setInput('answerCatalog',MetricCatalog.fromEvaluation({metrics:ANSWER_METRICS}));
+    fixture.componentRef.setInput('answers',[answerRun({retriever:'bm25',expand:'refs'},.6),answerRun({retriever:'bm25',expand:'refs',rerank:'minilm-l6'},.7)]);
+    await fixture.whenStable();
+    const lead = () => host.querySelector('.answer-lead .sr-only')?.textContent;
+
+    expect(lead()).toBe('60.0%');
+    (host.querySelectorAll<HTMLInputElement>('input[name="stage-rerank"]')[1]).click(); await fixture.whenStable();
+    expect(lead()).toBe('70.0%');
+    expect(host.querySelector('.answer-lead')?.textContent).toContain('+10.0 pts');
+
+    (host.querySelectorAll<HTMLInputElement>('input[name="stage-expand"]')[0]).click(); await fixture.whenStable();
+    expect(host.querySelector('.answers')?.textContent).toContain('Not recorded for this pipeline.');
+    host.querySelector<HTMLButtonElement>('.answered-list button')!.click(); await fixture.whenStable();
+    expect(lead()).toBe('70.0%');
   });
 });

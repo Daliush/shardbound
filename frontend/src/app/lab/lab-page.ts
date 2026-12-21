@@ -2,11 +2,13 @@ import { Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DatasetQuestion, Evaluation, EvaluationRun } from '../api/evaluation';
+import { AnswerEvaluation, DatasetQuestion, Evaluation, EvaluationRun, ExtractorEvaluation } from '../api/evaluation';
 import { Icon } from '../core/icon';
+import { KEY_FACT_METRICS, answerScores, answeredPair, answersFrom } from './answer-model';
 import { Categories } from './categories';
 import { CategoryCurves } from './category-curves';
 import { Evaluations } from './evaluations';
+import { GraderPage } from './grader-page';
 import { HeadToHead } from './head-to-head';
 import { LabHistory } from './history';
 import { decodeRun, isFloor, runKey } from './layer-model';
@@ -19,10 +21,10 @@ import { ComingSoon } from './coming-soon';
 import { LabMotion } from './lab-motion';
 import { Leaderboard } from './leaderboard';
 import { PipelineBuilder } from './pipeline-builder';
-import { RollingNumber } from './rolling-number';
+import { ScoreComparison } from './score-comparison';
 import { SPRING_PROPERTIES, placeMarker } from './springs';
 import { Settings } from '../core/settings';
-import { deviceName, pipelineName, pipelineKind, rankedRuns, runColor } from './presentation';
+import { deviceName, pipelineName, pipelineKind, rankedRuns, runColor, variantName } from './presentation';
 import { RecallChart } from './recall-chart';
 import { FilmInvite } from './film/film-invite';
 import { filmExample } from './film/film-model';
@@ -32,7 +34,7 @@ import { DATASET_VERSIONS, LAB_TABS, LabState, readState, writeState } from './u
 
 @Component({
   selector:'app-lab-page',
-  imports:[Icon,Categories,CategoryCurves,HeadToHead,QuestionDetail,LabHistory,Leaderboard,MetricsGraph,MetricGuide,PipelineBuilder,ComingSoon,LabMotion,RecallChart,RollingNumber,FilmInvite,PipelineFilm,StepChain],
+  imports:[Icon,Categories,CategoryCurves,HeadToHead,QuestionDetail,LabHistory,Leaderboard,MetricsGraph,MetricGuide,PipelineBuilder,ComingSoon,LabMotion,RecallChart,ScoreComparison,GraderPage,FilmInvite,PipelineFilm,StepChain],
   host:{'[style]':'springs'},
   templateUrl:'./lab-page.html',styleUrls:['./lab-sky.css','./lab-page.css','./lab-nav.css','./lab-compare.css','./lab-evidence.css','./lab-page-mobile.css','./lab-exploration.css'],
 })
@@ -43,12 +45,15 @@ export class LabPage implements OnDestroy {
   protected readonly report = signal<Evaluation | null>(null);
   /** The split's questions by id, for their wording and answer key; empty until loaded, or when the dataset can't be read. */
   protected readonly dataset = signal<ReadonlyMap<string,DatasetQuestion>>(new Map());
+  /** The split's newest evaluations of the answers and of the models that could grade them, null when never recorded. */
+  protected readonly answerReport = signal<AnswerEvaluation | null>(null);
+  protected readonly extractorReport = signal<ExtractorEvaluation | null>(null);
   protected readonly splitTimes = signal<Record<string,string[]>>({dev:[],test:[]});
   protected readonly loading = signal(true); protected readonly error = signal(''); protected readonly copied = signal(false);
   protected readonly versions = DATASET_VERSIONS; protected readonly tabs = LAB_TABS;
   protected readonly key = runKey; protected readonly name = pipelineName; protected readonly humanize = humanize; protected readonly generic = generic;
   protected readonly deviceName = deviceName;
-  protected readonly at = atPath; protected readonly kind = pipelineKind;
+  protected readonly kind = pipelineKind;
   protected readonly copyMessage = signal('');
   /** The film that explains a pipeline: a first visit offers it, then it waits for "How it works". */
   protected readonly filmOpen = signal(false);
@@ -62,12 +67,16 @@ export class LabPage implements OnDestroy {
   protected markFilmSeenNow(): void { markFilmSeen(); }
   protected readonly views = [{id:'leaderboard',label:'Leaderboard'},{id:'builder',label:'Build'},{id:'compare',label:'Compare'},{id:'explore',label:'Explore'}];
   /** The pages for a closer look, under Explore: what each score means first. */
-  protected readonly explore = [{id:'guide',label:'Guide'},{id:'metrics',label:'All metrics'},{id:'categories',label:'By category'},{id:'questions',label:'Questions'},{id:'history',label:'History'}];
+  protected readonly explore = [{id:'guide',label:'Guide'},{id:'grader',label:'Grader'},{id:'metrics',label:'All metrics'},{id:'categories',label:'By category'},{id:'questions',label:'Questions'},{id:'history',label:'History'}];
   /** The lab's springs, for every transition of its views. */
   protected readonly springs = SPRING_PROPERTIES;
   protected readonly color = runColor;
   /** Every value of the loaded evaluation, as its file describes it. */
   protected readonly catalog = computed(() => MetricCatalog.fromEvaluation(this.report()));
+  /** The answers written from some pipelines' contexts, and their scores, as their own file describes them. */
+  protected readonly answers = computed(() => this.answerReport()?.runs ?? []);
+  protected readonly answerCatalog = computed(() => MetricCatalog.fromEvaluation(this.answerReport()));
+  protected readonly graderName = computed(() => this.answers()[0]?.extractor?.name ?? '');
   protected readonly rankingMetric = computed(() => this.catalog().isContext(this.state().metric) ? DECISION_METRIC : this.state().metric);
   protected readonly scoreMetrics = computed(() => this.metrics().filter(metric => !this.catalog().isContext(metric)));
   protected readonly runs = computed(() => this.report()?.runs ?? []);
@@ -82,14 +91,30 @@ export class LabPage implements OnDestroy {
   });
   /** The scores either compared pipeline has: a score neither recorded would only show two dashes. */
   protected readonly comparedMetrics = computed(() => this.metrics().filter(metric => this.comparison().some(run => atPath(run.scores.overall,metric) !== null)));
+  protected readonly comparedSides = computed(() => this.comparison().map((run,index) => ({name:'Pipeline ' + 'AB'[index],short:'AB'[index],scores:run.scores.overall})));
+  protected readonly comparedScale = computed(() => this.runs().map(run => run.scores.overall));
+  /**
+   * The scores of the answers written from each compared pipeline's context: what the key facts say, then the others.
+   * `missing` names the pipelines whose answers were not recorded. Null when the split has no answers at all.
+   */
+  protected readonly comparedAnswers = computed(() => {
+    if (!this.answers().length) return null;
+    const answers = this.comparison().map(run => answersFrom(this.answers(),run.layers));
+    const scores = answerScores(answers.flatMap(run => run ?? []),this.answerCatalog());
+    return {sides:answers.map((run,index) => ({name:'Pipeline ' + 'AB'[index],short:'AB'[index],scores:run?.scores.overall ?? {}})),
+      lead:scores.filter(metric => KEY_FACT_METRICS.includes(metric)),others:scores.filter(metric => !KEY_FACT_METRICS.includes(metric)),
+      missing:answers.flatMap((run,index) => run ? [] : ['AB'[index]])};
+  });
+  /** The pair whose answers can be compared, offered when one compared has none. */
+  protected readonly answeredPair = computed(() => answeredPair(this.answers(),this.runs()));
   protected readonly ranked = computed(() => rankedRuns(this.runs(),this.rankingMetric(),this.catalog()));
   protected readonly baseline = computed(() => this.runs().find(isFloor));
   protected readonly graphRuns = computed(() => [...this.runs()].sort((a,b) => Number(isFloor(a))-Number(isFloor(b))));
   protected readonly activeView = computed(() => this.state().tab === 'head-to-head' ? 'compare' : this.state().tab);
   /** The main tab the page belongs to: Explore holds the pages for a closer look. */
   protected readonly section = computed(() => this.explore.some(view => view.id === this.activeView()) ? 'explore' : this.activeView());
-  protected readonly title = computed(() => ({leaderboard:'Which pipeline finds the rules best?',metrics:'Every score, one at a time',guide:'What each score means',compare:'Two pipelines, side by side',builder:'Build a pipeline',questions:'Every question, every source',categories:'Scores by kind of question',history:'Evaluations over time'}[this.activeView()] ?? 'Benchmark'));
-  protected readonly subtitle = computed(() => ({leaderboard:this.ranked().length + ' pipelines, the same ' + this.count() + ' questions.',builder:'Pick a variant for each step. Every score is a recorded run.'}[this.activeView()] ?? ''));
+  protected readonly title = computed(() => ({leaderboard:'Which pipeline finds the rules best?',metrics:'Every score, one at a time',guide:'What each score means',grader:'Why ' + variantName(this.graderName() || 'luna-6') + ' grades the answers',compare:'Two pipelines, side by side',builder:'Build a pipeline',questions:'Every question, every source',categories:'Scores by kind of question',history:'Evaluations over time'}[this.activeView()] ?? 'Benchmark'));
+  protected readonly subtitle = computed(() => ({leaderboard:this.ranked().length + ' pipelines, the same ' + this.count() + ' questions.',builder:'Pick a variant for each step. Every score is a recorded run.',grader:'A grader checks which key facts an answer states. Two models were tried.'}[this.activeView()] ?? ''));
   protected readonly categories = computed(() => [...new Set(this.runs().flatMap(run => run.questions.map(question => question.category)))].sort());
   protected readonly count = computed(() => Number(this.runs()[0]?.scores.overall['question_count'] ?? 0));
   protected readonly times = computed(() => this.splitTimes()[this.state().split] ?? []);
@@ -134,14 +159,17 @@ export class LabPage implements OnDestroy {
       const split = state.split || (test.length ? 'test' : 'dev'), times = split === 'test' ? test : dev;
       if (!times.length) { this.report.set(null); this.loading.set(false); if (state.split !== split) void this.update({split},true); return; }
       const timestamp = state.timestamp && times.includes(state.timestamp) ? state.timestamp : times.at(-1)!;
-      const report = await firstValueFrom(this.evaluations.report(state.version,split,timestamp));
+      // The answers come with the report, since they choose the pair compared first; without them, the lab shows the retrieval alone.
+      const [report,answers] = await Promise.all([firstValueFrom(this.evaluations.report(state.version,split,timestamp)),
+        firstValueFrom(this.evaluations.latestAnswers(state.version,split)).catch(() => null)]);
       if (generation !== this.generation) return;
-      this.report.set(report);
+      this.report.set(report); this.answerReport.set(answers);
       void this.loadDataset(state.version,split,generation);
+      void this.loadExtractors(state.version,split,generation);
       const ranked = [...report.runs].filter(run => !isFloor(run)).sort((a,b) => (atPath(b.scores.overall,DECISION_METRIC) ?? -1)-(atPath(a.scores.overall,DECISION_METRIC) ?? -1));
       const keys = report.runs.map(run => runKey(run.layers));
       const run = keys.includes(state.run) || (state.tab === 'builder' && decodeRun(state.run)) ? state.run : runKey((ranked[0] ?? report.runs[0])?.layers ?? {});
-      const pins = defaultPins ? ranked.slice(0,2).map(run => runKey(run.layers)) : state.pins.filter(key => keys.includes(key));
+      const pins = defaultPins ? answeredPair(answers?.runs ?? [],report.runs) ?? ranked.slice(0,2).map(run => runKey(run.layers)) : state.pins.filter(key => keys.includes(key));
       const availableMetrics = metrics(report.runs), metric = availableMetrics.includes(state.metric) ? state.metric : availableMetrics[0] ?? DECISION_METRIC;
       const next = {...state,split,timestamp,run,pins,metric};
       if (JSON.stringify(writeState(next)) !== JSON.stringify(this.query())) void this.router.navigate([], {relativeTo:this.route,queryParams:writeState(next),replaceUrl:true});
@@ -153,6 +181,10 @@ export class LabPage implements OnDestroy {
       const questions = await firstValueFrom(this.evaluations.dataset(version,split));
       if (generation === this.generation) this.dataset.set(new Map(questions.map(question => [question.id,question])));
     } catch { if (generation === this.generation) this.dataset.set(new Map()); }
+  }
+  private async loadExtractors(version: string, split: string, generation: number): Promise<void> {
+    const extractors = await firstValueFrom(this.evaluations.latestExtractors(version,split)).catch(() => null);
+    if (generation === this.generation) this.extractorReport.set(extractors);
   }
   protected update(changes: Partial<LabState>, replaceUrl = false): Promise<boolean> {
     return this.router.navigate([], {relativeTo:this.route,queryParams:writeState({...this.state(),...changes}),replaceUrl});
@@ -173,33 +205,15 @@ export class LabPage implements OnDestroy {
     const other = this.ranked().find(row => row.key !== key)?.key;
     void this.update({tab:'compare',pins:[key,...(other ? [other] : [])],question:''});
   }
+  /** A pipeline drawn in Build, against the best other one whose answers were recorded when its own were, so that the answers compare too. */
+  protected compareBuilt(key: string): void {
+    const pair = this.answeredPair();
+    if (pair?.includes(key)) void this.update({tab:'compare',pins:[key,...pair.filter(other => other !== key)],question:''});
+    else this.compareRun(key);
+  }
   protected buildRun(key: string): void { void this.update({tab:'builder',run:key}); }
-  /** The bar of a run's score, in percent of the column: always longer for a better value. */
-  protected scoreWidth(run: EvaluationRun, metric: string): number {
-    const ceiling = this.catalog().ceiling(metric,this.runs().map(other => atPath(other.scores.overall,metric)));
-    return this.catalog().barLength(metric,atPath(run.scores.overall,metric),ceiling) * 100;
-  }
-  protected delta(metric: string): number | null {
-    const a = atPath(this.comparison()[0]?.scores.overall,metric), b = atPath(this.comparison()[1]?.scores.overall,metric);
-    return a === null || b === null ? null : a-b;
-  }
-  protected deltaText(metric: string): string {
-    const delta = this.delta(metric);
-    if (delta === null) return '—';
-    if (Math.abs(delta) < 1e-10) return 'Tied';
-    return (delta > 0 ? '+' : '−') + (this.catalog().isShare(metric) ? (Math.abs(delta)*100).toFixed(1) + ' pp' : this.format(metric,Math.abs(delta)));
-  }
-  protected advantage(metric: string): string {
-    if (this.contextMetric(metric)) return 'context';
-    const delta = this.delta(metric);
-    return delta === null || Math.abs(delta) < 1e-10 ? 'tie' : ((this.lower(metric) ? -delta : delta) > 0 ? 'a' : 'b');
-  }
+  protected compareAnswered(): void { const pair = this.answeredPair(); if (pair) void this.update({tab:'compare',pins:pair,question:''}); }
   protected metricName(metric: string): string { return this.catalog().name(metric); }
-  protected format(metric: string, value: number | null): string { return this.catalog().format(metric,value); }
-  /** What the metric does, as its evaluation's file says; nothing for a file written before it said so. */
-  protected description(metric: string): string { return this.catalog().description(metric)?.what ?? ''; }
-  protected lower(metric: string): boolean { return this.catalog().lowerIsBetter(metric); }
-  protected contextMetric(metric: string): boolean { return this.catalog().isContext(metric); }
   protected candidateSummary(scores: EvaluationRun['scores']['overall']): string { return candidateSummary(scores,this.catalog()); }
   /** The split's latest evaluation, which describes every value it holds. */
   protected openLatest(): void { void this.update({timestamp:this.times().at(-1) ?? ''}); }

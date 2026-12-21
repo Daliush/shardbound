@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { EvaluationRun } from '../api/evaluation';
 import { Settings } from '../core/settings';
 import { Leaderboard } from './leaderboard';
+import { MetricCatalog } from './metric-catalog';
+import { ANSWER_METRICS, answerRun } from './testing';
 
 /** Pipeline n scores n% at Recall@10 and the reverse at Recall@20, so ranking by the other metric turns the board over. */
 function run(n: number): EvaluationRun {
@@ -71,5 +73,19 @@ describe('Leaderboard', () => {
 
     expect(names(host)).toEqual(Array.from({length:10},(_,index) => 'bm25-' + (11+index)));
     expect(host.querySelector('#champion-title')?.textContent).toBe('bm25-1');
+  });
+  it('shows what the answers written from the best pipeline scored, and opens why its grader grades', async () => {
+    const {fixture,host} = await board('mean_recall_at.10');
+    expect(host.querySelector('.champion-answers')).toBeNull();
+    let opened = false; fixture.componentInstance.graded.subscribe(() => opened = true);
+
+    fixture.componentRef.setInput('answerCatalog',MetricCatalog.fromEvaluation({metrics:ANSWER_METRICS}));
+    fixture.componentRef.setInput('answers',[answerRun({retriever:'bm25-22'},.5),answerRun({retriever:'bm25-23'},.72)]);
+    await fixture.whenStable();
+
+    expect(host.querySelector('.champion-answers .answers-head p')?.textContent).toBe('Written by Claude Haiku 5.5, graded by Luna 6');
+    expect([...host.querySelectorAll('.answer-score .sr-only')].map(score => score.textContent)).toEqual(['72.0%','90.0%','95.0%']);
+    host.querySelector<HTMLButtonElement>('.answers-head button')!.click();
+    expect(opened).toBe(true);
   });
 });

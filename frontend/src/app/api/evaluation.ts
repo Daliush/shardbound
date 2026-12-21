@@ -11,10 +11,13 @@ export interface EvaluationQuestion extends Fields {
   relevant_ranks: Record<string, number | null>;
   candidate_count: number;
 }
-export interface EvaluationRun {
+/** What every evaluated pipeline has, whether its ranking or its answers were scored. */
+export interface ScoredRun {
   description?: string;
   layers: Layers;
   scores: { overall: Fields; by_category: Record<string, Fields>; [key: string]: unknown };
+}
+export interface EvaluationRun extends ScoredRun {
   questions: EvaluationQuestion[];
   [key: string]: unknown;
 }
@@ -54,6 +57,36 @@ export interface Evaluation {
   metrics?: MetricDescription[];
   runs: EvaluationRun[];
   [key: string]: unknown;
+}
+/** The answers a model wrote from one pipeline's context, `layers.answer` its name, scored. */
+export interface AnswerRun extends ScoredRun {
+  /** The model that read the key facts in the answers; absent from the files written before the key facts. */
+  extractor?: { name: string; description: string };
+}
+/** An evaluation of the answers (ai/arbiter/evaluation/evaluation_json.py), its scores described as a retrieval's are. */
+export interface AnswerEvaluation {
+  dataset: { version: string; split: string };
+  evaluated_at: string;
+  metrics?: MetricDescription[];
+  runs: AnswerRun[];
+}
+/** What an answer does with a key fact. */
+export type Verdict = 'states' | 'contradicts' | 'not_mentioned';
+/** One extractor, scored on the labeled facts: `label` is the reference verdict, `verdict` its own. */
+export interface ExtractorRun {
+  extractor: string;
+  description: string;
+  scores: { overall: Fields; by_category: Record<string, Fields> };
+  facts: { question_id: string; label: Verdict; verdict: Verdict }[];
+}
+/** The key-fact extractors against the labels (ai/arbiter/evaluation/key_facts). */
+export interface ExtractorEvaluation {
+  dataset: { version: string; split: string };
+  evaluated_at: string;
+  /** Whose answers the labeled facts are read in. */
+  labels: { layers: Layers };
+  metrics?: MetricDescription[];
+  runs: ExtractorRun[];
 }
 
 

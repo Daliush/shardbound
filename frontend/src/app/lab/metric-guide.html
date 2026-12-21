@@ -30,12 +30,12 @@
               </div>
               @if (entry.sample; as sample) {
                 <figure class="card-sample" data-guide-part>
-                  <figcaption><span>In this evaluation</span><small>{{ entry.better === 'lower' ? 'Lower is better: the longer bar is the faster one' : 'Higher is better' }}</small></figcaption>
-                  @if (sample.kind !== 'single') { <p class="sample-leader">Top pipeline with this score, by context recall: <b>{{ sample.leader }}</b></p> }
+                  <figcaption><span>In this evaluation</span><small>{{ entry.better === 'lower' ? entry.role === 'speed' ? 'Lower is better: the longer bar is the faster one' : 'Lower is better: the longer bar is the lower one' : 'Higher is better' }}</small></figcaption>
+                  @if (sample.kind !== 'single' && sample.leader) { <p class="sample-leader">Top pipeline with this score, by context recall: <b>{{ sample.leader }}</b></p> }
                   @if (sample.kind === 'single') {
-                    <p class="sample-single"><strong>{{ sample.rows[0].text }}</strong><span>the same for every pipeline</span></p>
+                    <p class="sample-single"><strong>{{ sample.rows[0].text }}</strong><span>{{ sample.leader ? 'the same for every pipeline' : 'the same from every context' }}</span></p>
                   } @else {
-                    <ul class="sample-rows">
+                    <ul class="sample-rows" [class.contexts]="!sample.leader">
                       @for (row of sample.rows; track row.name) {
                         <li [class.floor]="row.floor">
                           <span class="sample-name" [title]="row.name"><i [style.background]="row.color"></i>{{ row.name }}</span>

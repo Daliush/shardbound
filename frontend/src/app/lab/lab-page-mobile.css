@@ -1,7 +1,6 @@
 @media(max-width:1000px) {
   .lab-page { padding-inline: 1.75rem; }
   .lab-top { flex-wrap: wrap; }
-  .comparison-table-head,.comparison-metric { gap: 1.2rem; }
 }
 @media(max-width:700px) {
   .lab-page { padding: 1.2rem 1rem 2rem; }
@@ -23,12 +22,6 @@
   .evaluation-info { grid-template-columns: 1fr; gap: 1rem; }
   .comparison-pickers { grid-template-columns: 1fr; gap: .75rem; margin-bottom: 1.5rem; }
   .comparison-picker { padding: 1rem; gap: .6rem; }
-  .comparison-table-head { display: none; }
-  .comparison-metric { grid-template-columns: 1fr 1fr .75fr; gap: .75rem; padding-block: 1.25rem; }
-  .metric-caption { grid-column: 1/-1; }
-  .metric-caption small { max-width: none; margin-top: .2rem; }
-  .compared-score strong { font-size: 1.4rem; }
-  .delta { font-size: .9rem; }
   .question-filters { grid-template-columns: 1fr; }
   .question-row { grid-template-columns: 1fr 20px; gap: .5rem; }
   .question-row > .question-category { grid-row: 2; }

@@ -25,6 +25,17 @@
         @if (contextNote(); as note) { <p class="floor-line context-note" [title]="note.why">{{ note.size }}</p> }
       </div>
     </div>
+    @if (championAnswers(); as answers) {
+      <section class="champion-answers" aria-labelledby="answers-title">
+        <div class="answers-head">
+          <h3 id="answers-title">The answers it leads to</h3>
+          <p>Written by {{ answers.model }}, graded by <button class="quiet" (click)="graded.emit()" [title]="'Why ' + answers.grader + ' grades the answers'">{{ answers.grader }}</button></p>
+        </div>
+        @for (score of answers.scores; track score.metric) {
+          <p class="answer-score" [title]="score.what"><strong><app-rolling-number [text]="score.text" [value]="score.value" [better]="null" /></strong>{{ score.name }}</p>
+        }
+      </section>
+    }
   </section>
 }
 <section class="board" aria-label="Every pipeline, ranked">

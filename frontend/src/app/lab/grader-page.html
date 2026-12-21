@@ -1,0 +1,24 @@
+@if (graders().length >= 2) {
+  <div class="graders">
+    @for (grader of graders(); track grader.id; let i = $index) {
+      <section class="grader" [class.chosen]="grader.chosen" [attr.aria-labelledby]="'grader-' + grader.id">
+        <header><h2 [id]="'grader-' + grader.id">{{ grader.name }}</h2>@if (grader.chosen) { <span class="tag">Our grader</span> }</header>
+        <p class="agreement"><strong>{{ score(i,'mean_agreement') }}</strong>of facts read right</p>
+        <div class="facts" role="img" [attr.aria-label]="grader.readings.length + ' facts: ' + grader.counts.right + ' read right, ' + grader.counts.inflated + ' seen but not in the answer, ' + grader.counts.other + ' other mistakes'">@for (reading of grader.readings; track $index) { <i [class]="reading"></i> }</div>
+        <ul class="key">
+          <li class="key-inflated"><i class="inflated"></i><b>{{ grader.counts.inflated }}</b>seen but not in the answer</li>
+          <li><i class="other"></i><b>{{ grader.counts.other }}</b>other mistakes</li>
+        </ul>
+        <p class="price">{{ dollars(grader.totalCost) }} for all {{ grader.readings.length }} facts · {{ score(i,'latency_p50_seconds') }} each</p>
+      </section>
+    }
+  </div>
+  <p class="why">The worst mistake is to see a fact the answer never gave: a wrong answer can then pass as correct. {{ graders()[0].name }} made it {{ graders()[0].counts.inflated }} times, {{ graders()[1].name }} {{ graders()[1].counts.inflated }}. So {{ graders()[0].name }} grades, even though {{ graders()[1].name }} is faster and cheaper.</p>
+  <section class="scores" aria-labelledby="grader-scores">
+    <h2 id="grader-scores">Every score</h2>
+    <app-score-comparison [catalog]="catalog()" [contenders]="contenders()" [metrics]="scores()" />
+  </section>
+  <p class="source">The {{ graders()[0].readings.length }} key facts come from {{ answerCount() }} answers by {{ answerModel() }}. Three Claude Opus agents judged each one first: that is the reference. The graders were compared once, and the differences are not tested for significance.</p>
+} @else {
+  <div class="empty"><h2>The graders were compared on the development split.</h2><button (click)="development.emit()">Open the development split</button></div>
+}

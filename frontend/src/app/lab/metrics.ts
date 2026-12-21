@@ -1,4 +1,4 @@
-import { Evaluation, EvaluationQuestion, EvaluationRun, Fields, JsonValue } from '../api/evaluation';
+import { Evaluation, EvaluationQuestion, EvaluationRun, Fields, JsonValue, ScoredRun } from '../api/evaluation';
 import type { MetricCatalog } from './metric-catalog';
 import { recallCurve } from './recall-model';
 /** Context recall: the share of the cited chunks the prompt would hold, Recall@10 for a run that ends with a ranking. */
@@ -39,7 +39,7 @@ export function atPath(fields: Fields | undefined, path: string): number | null 
   for (const key of path.split('.')) value = value && typeof value === 'object' && !Array.isArray(value) ? value[key] : undefined;
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
-export function metrics(runs: EvaluationRun[]): string[] { return [...new Set(runs.flatMap(run => numericFields(run.scores.overall)))].filter(key => key !== 'question_count'); }
+export function metrics(runs: readonly ScoredRun[]): string[] { return [...new Set(runs.flatMap(run => numericFields(run.scores.overall)))].filter(key => key !== 'question_count'); }
 export function questionMetric(question: EvaluationQuestion | undefined, key: string): number | null {
   return atPath(question, key.startsWith('mean_') ? key.slice(5) : key);
 }

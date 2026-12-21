@@ -1,0 +1,10 @@
+<div class="table-head"><span>Score</span>@for (contender of contenders(); track $index) { <span>{{ contender.name }}</span> }<span>{{ contenders()[0].short }} − {{ contenders()[1].short }}</span></div>
+@for (row of rows(); track row.metric) {
+  <div class="row" role="group" [attr.aria-label]="row.name">
+    <div class="caption"><strong>{{ row.name }}</strong><small>{{ row.what }}</small></div>
+    @for (cell of row.cells; track $index; let i = $index) {
+      <div class="cell" [class.side-b]="i === 1"><span class="sr-only">{{ cell.name }}: </span><strong><app-rolling-number [text]="cell.text" [value]="cell.value" [better]="row.better" /></strong><div class="track"><i [style.width.%]="cell.width"></i></div></div>
+    }
+    <span class="delta" [class.favors-a]="row.winner === 0" [class.favors-b]="row.winner === 1"><span class="sr-only">Difference: </span>{{ row.delta }}<small>{{ row.verdict }}</small></span>
+  </div>
+}
