@@ -13,7 +13,7 @@ What each step does and why lives in `docs/design.md` §5.2 and §6, `ai/README.
 |---|---|---|---|
 | Dataset | `bash scripts/build-dataset.sh <version> --base <previous>` | JDK 21, uv, `LUNA_BASE_URL`, `LUNA_MODEL`, `LUNA_API_KEY` | `evals/datasets/<version>/` |
 | Chunks, index, evaluation | `bash scripts/evaluate.sh --description "<why>" [retriever…] [--expanders expander…] [--rerankers reranker…] [--contexts context…] [--version <v>] [--split dev]` | JDK 21, uv, Docker running | `ai/.corpus/chunks.jsonl`, the database, `evals/reports/<v>/<split>/<timestamp>.json` |
-| Served | the game server, `GET /api/evaluations/<v>/<split>` then `/<timestamp>` | the server running | nothing |
+| Served | the game server, `GET /api/evaluations/<v>/<split>` then `/<timestamp>`, and the same under `/api/answer-evaluations` and `/api/extractor-evaluations` | the server running | nothing |
 | Answer | from `ai/`, `uv run python -m arbiter ask "<question>"` | the index built, the database running, `CLAUDE_KEY` | `ai/.cache/arbiter/` |
 | Answers' evaluation | from `ai/`, `uv run python -m arbiter.evaluation --description "<why>" [--contexts context…]` | the same, and `LUNA_BASE_URL`, `LUNA_API_KEY` for a key fact not yet read | `ai/.cache/key-facts/`, `evals/answers/<version>/<split>/<timestamp>.json` |
 | Key facts to label | from `ai/`, `uv run python -m arbiter.evaluation.key_facts label` | an answers' evaluation | `evals/labels/<version>/<split>/key-facts.json`, once: its verdicts are filled in, never with an extractor's |
@@ -63,7 +63,7 @@ A pull request that changes a file retrieval depends on (`ai/rag/gate/retrieval_
 - **Answers**: the command prints a row per category. Every reply should be a valid answer (a format failure is listed with the question); the cost and the latency should stay near the last file's; each metric says how many questions it scored, and a `–` means none. The three key-fact metrics score the answerable questions; on v2 dev, the baseline's run reads 156 facts and none of the 8 multi-step answers is correct, each leaving out that the spell goes to the graveyard. A rerun reads both caches, so it costs nothing and gives the same answers and verdicts.
 - **Labels**: `label` prints "N key facts of M answers from answers/…": on v2 dev, 156 of 61, one answer per answerable question that got one. It refuses to run when the labels file exists. Never open the extractors' cached readings (`ai/.cache/key-facts/`) while labeling: the labels must not come from the extractors.
 - **Extractors**: the command refuses labels with a verdict missing, uncommitted, or given under other meanings than the extractors are told. It prints a table per extractor and the models that answered: "Facts" is every labeled fact, each metric says how many facts it scored, and a rerun reads the cache, so it costs nothing and gives the same verdicts.
-- **Served**: start the server (from `engine/`, `./mvnw -pl api -am spring-boot:run`) and read `GET /api/evaluations/<v>/<split>`. It reads the reports folder at each request, so a new file needs no restart.
+- **Served**: start the server (from `engine/`, `./mvnw -pl api -am spring-boot:run`) and read `GET /api/evaluations/<v>/<split>`. The answers' evaluations are under `/api/answer-evaluations/<v>/<split>`, the extractors' under `/api/extractor-evaluations/<v>/<split>`. It reads the folders at each request, so a new file needs no restart; the lab shows the split's newest answers and extractors.
 
 ## In a worktree, beside the maintainer's work
 

@@ -31,9 +31,9 @@ An open-source portfolio project for AI and agent engineering. An invented 1v1 t
 | `ai/` | Python (uv) | The dataset's wording (Luna 6) and dev / test split (`ai/dataset`); the RAG's retrievers and their retrieval metrics (`ai/rag`); the Arbiter's answers (`ai/arbiter`: generation, the answers checked by code and graded by their key facts, and the key-fact extractors, Luna 6 and Jev, measured against labels in `ai/arbiter/evaluation/key_facts`); later the chat orchestrator, LoRA, LLM and Jev bots, eval harness |
 | `evals/datasets/` | JSONL | The dataset versions; the final files are `dataset-dev.jsonl` and `dataset-test.jsonl`, built by `scripts/build-dataset.sh` |
 | `evals/reports/` | JSON | One file per evaluation, `<version>/<split>/<timestamp>.json`, written by `python -m rag evaluate`, served by `engine/api` to the benchmark explorer |
-| `evals/answers/` | JSON | One file per evaluation of the answers, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation`; `engine/api` does not serve it yet |
+| `evals/answers/` | JSON | One file per evaluation of the answers, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation`, served by `engine/api` to the lab |
 | `evals/labels/` | JSON | `<version>/<split>/key-facts.json`, written once by `python -m arbiter.evaluation.key_facts label`: the key facts of the baseline's answers, whose verdicts are filled in once (on v2 dev, by three Claude Opus agents) |
-| `evals/extractors/` | JSON | One file per evaluation of the key-fact extractors against the labels, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation.key_facts evaluate`; `engine/api` does not serve it |
+| `evals/extractors/` | JSON | One file per evaluation of the key-fact extractors against the labels, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation.key_facts evaluate`, served by `engine/api` to the lab's Grader page |
 | `frontend/` | Angular | Test UI first, polished UI later, results pages and answer comparator |
 | `content/cards/` | JSON + JSON Schema | Single source for card data |
 
