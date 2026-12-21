@@ -10,8 +10,10 @@ server:
   port: ${PORT:8080}
 
 # See spec §3.4. shardbound.content-dir is found by walking up from the working directory when not set, and
-# shardbound.reports-dir and shardbound.datasets-dir, the Arbiter's evaluations and their datasets, are then the
-# repository's evals/reports and evals/datasets, and shardbound.art-dir, the cards' art, its assets/art/web.
+# shardbound.reports-dir, shardbound.answers-dir and shardbound.extractors-dir, the evaluations of the Arbiter's
+# retrieval, answers and key-fact extractors, are then the repository's evals/reports, evals/answers and
+# evals/extractors, shardbound.datasets-dir, their datasets, its evals/datasets, and shardbound.art-dir, the cards' art,
+# its assets/art/web.
 shardbound:
   sessions:
     finished-ttl: 30m

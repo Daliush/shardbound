@@ -1,12 +1,13 @@
 import { Component, computed, input, output, signal } from '@angular/core';
-import { EvaluationRun } from '../api/evaluation';
+import { AnswerRun, EvaluationRun } from '../api/evaluation';
 import { Icon } from '../core/icon';
+import { KEY_FACT_METRICS, answersFrom } from './answer-model';
 import { isFloor } from './layer-model';
 import { SIZE_METRIC, atPath, leadMetrics } from './metrics';
 import { MetricCatalog } from './metric-catalog';
 import { Pager } from './pager';
 import { pageOf, windowOf } from './pages';
-import { pipelineKind, pipelineName, rankedRuns, runColor, stagesOf } from './presentation';
+import { pipelineKind, pipelineName, rankedRuns, runColor, stagesOf, variantName } from './presentation';
 import { RollingNumber } from './rolling-number';
 import { RowMotion } from './row-motion';
 import { StepChain } from './step-chain';
@@ -26,9 +27,14 @@ export class Leaderboard {
   /** The scores a pipeline can be ranked by. */
   readonly scores = input<string[]>([]);
   readonly metric = input.required<string>();
+  /** The answers recorded from some pipelines' contexts, and what their scores mean. */
+  readonly answers = input<AnswerRun[]>([]);
+  readonly answerCatalog = input(MetricCatalog.fromEvaluation(null));
   readonly ranked = output<string>();
   readonly built = output<string>();
   readonly compared = output<string>();
+  /** Asked who grades the answers. */
+  readonly graded = output<void>();
   protected readonly page = signal(0);
   protected readonly search = signal('');
   protected readonly name = pipelineName; protected readonly kind = pipelineKind; protected readonly color = runColor; protected readonly stages = stagesOf;
@@ -43,6 +49,15 @@ export class Leaderboard {
   /** The chunks a run returns, after the scores: a context's recall is read with them. Never a rank. */
   protected readonly size = computed(() => this.runs().some(run => atPath(run.scores.overall,SIZE_METRIC) !== null) ? SIZE_METRIC : null);
   protected readonly champion = computed(() => this.rows()[0]);
+  /** What the model answers from the best pipeline's context, scored on the key facts; nothing when it was not recorded. */
+  protected readonly championAnswers = computed(() => {
+    const run = answersFrom(this.answers(),this.champion()?.run.layers), catalog = this.answerCatalog();
+    const scores = KEY_FACT_METRICS.flatMap(metric => {
+      const value = atPath(run?.scores.overall,metric);
+      return value === null ? [] : [{metric,value,text:catalog.format(metric,value),name:catalog.name(metric),what:catalog.description(metric)?.what ?? ''}];
+    });
+    return run && scores.length ? {model:variantName(run.layers['answer']),grader:variantName(run.extractor?.name ?? null),scores} : null;
+  });
   protected readonly floor = computed(() => this.runs().find(isFloor));
   /** How far the best leads the second: "+0.4 pts ahead of #2", or "Tied with #2". */
   protected readonly lead = computed(() => {

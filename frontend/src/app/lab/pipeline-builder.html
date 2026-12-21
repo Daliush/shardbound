@@ -35,6 +35,39 @@
     }
     <div class="wire" aria-hidden="true"><i class="flow"></i><span class="spark" data-spark></span><span class="wire-label">{{ promptLabel() }}</span></div>
     <div class="source prompt-end"><span class="step"><app-icon name="scroll" /></span><div><strong>The prompt</strong><small>What the LLM reads</small></div></div>
+    @if (answers().length) {
+      <div class="wire" aria-hidden="true"><i class="flow"></i><span class="spark" data-spark></span></div>
+      <section class="node" [class.skipped]="!answerResults()" aria-labelledby="stage-answer">
+        <header class="node-head">
+          <span class="step"><app-icon name="write" /></span>
+          <div><h3 id="stage-answer">Answer model</h3><small>Answers from the prompt, with its sources</small></div>
+        </header>
+        <div class="choices"><div class="choice only"><div class="option"><span class="option-text"><strong>{{ answerModel() }}</strong><small>The only model evaluated so far</small></span></div></div></div>
+      </section>
+      <div class="wire" aria-hidden="true"><i class="flow"></i><span class="spark" data-spark></span>@if (answerResults(); as results) { <span class="wire-label">{{ results.count }} answers</span> }</div>
+      <section class="answers" aria-labelledby="answers-title">
+        <div class="source answer-end" [class.missing]="!answerResults()"><span class="step"><app-icon name="check" /></span><div><strong id="answers-title">The answers</strong>
+          <small>@if (answerResults(); as results) { @if (results.grader) { Graded by <button class="quiet" (click)="graded.emit()" [title]="'Why ' + results.grader + ' grades the answers'">{{ results.grader }}</button> on the facts they must state } @else { Checked by code } } @else { Not recorded for this pipeline. Load one that has them: }</small></div></div>
+        @if (answerResults(); as results) {
+          <div class="answer-lead">
+            @for (score of results.lead; track score.metric) {
+              <p [title]="score.what"><strong><app-rolling-number [text]="score.text" [value]="score.value" [better]="score.better" /></strong><span>{{ score.name }}</span>@if (score.change; as change) { <b [class]="change.tone">{{ change.text }}</b> }</p>
+            }
+          </div>
+          <details class="answer-others"><summary>Sources, cost and speed<app-icon name="chevron" /></summary>
+            <div class="answer-tiles">
+              @for (score of results.others; track score.metric) {
+                <div class="tile" [title]="score.what"><span class="tile-name">{{ score.name }}</span><strong><app-rolling-number [text]="score.text" [value]="score.value" [better]="score.better" /></strong><span class="tile-foot">@if (score.change; as change) { <b [class]="change.tone">{{ change.text }}</b> }</span></div>
+              }
+            </div>
+          </details>
+        } @else {
+          <div class="answered-list">
+            @for (pipeline of answeredPipelines(); track pipeline.key) { <button (click)="load(pipeline.layers)"><span>{{ pipeline.context }}</span><b>{{ pipeline.text }} correct</b></button> }
+          </div>
+        }
+      </section>
+    }
     @for (stage of fixed(); track stage.layer) { <p class="next-step"><span>Next</span>{{ stage.name }} · {{ stage.value === null ? 'not evaluated yet' : variant(stage.value) }}</p> }
   </div>
 

@@ -1,8 +1,9 @@
 import { Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { gsap } from 'gsap';
-import { EvaluationRun, Layers } from '../api/evaluation';
+import { AnswerRun, EvaluationRun, Fields, Layers } from '../api/evaluation';
 import { Icon } from '../core/icon';
 import { Settings } from '../core/settings';
+import { KEY_FACT_METRICS, answerScores, answersFrom, pipelineOf, rankedAnswers } from './answer-model';
 import { StageChoice, bestRun, fixedStages, flowCounts, rankOf, stageNodes } from './builder-model';
 import { isFloor, runKey } from './layer-model';
 import { DECISION_METRIC, atPath, metrics } from './metrics';
@@ -18,29 +19,52 @@ const DOT_GAP = 1.4, LANES = 4;
 
 /**
  * The pipeline drawn as it runs, top to bottom: the question, each step with every variant it was evaluated with, the
- * prompt. A click changes a step and the recorded score of the new pipeline rolls in; each choice says how the score
+ * prompt, then the answers a model wrote from it, when they were recorded. A click changes a step and the recorded score of the new pipeline rolls in; each choice says how the score
  * would move. Only recorded runs are shown, never an estimate: a combination that was not run says so.
  */
 @Component({
   selector:'app-pipeline-builder', imports:[Icon,RollingNumber],
   host:{'(window:resize)':'placePills()'},
-  templateUrl:'./pipeline-builder.html', styleUrls:['./pipeline-builder-flow.css','./pipeline-builder.css','./pipeline-builder-output.css','./pipeline-builder-scores.css','./pipeline-builder-mobile.css'],
+  templateUrl:'./pipeline-builder.html', styleUrls:['./pipeline-builder-flow.css','./pipeline-builder.css','./pipeline-builder-output.css','./pipeline-builder-scores.css','./pipeline-builder-answers.css','./pipeline-builder-mobile.css'],
 })
 export class PipelineBuilder implements OnDestroy {
   readonly runs = input<EvaluationRun[]>([]);
   readonly initial = input<Layers>({});
   readonly catalog = input(MetricCatalog.fromEvaluation(null));
+  /** The answers recorded from some pipelines' contexts, and what their scores mean. */
+  readonly answers = input<AnswerRun[]>([]);
+  readonly answerCatalog = input(MetricCatalog.fromEvaluation(null));
   readonly changed = output<Layers>();
   readonly compared = output<string>();
+  /** Asked who grades the answers. */
+  readonly graded = output<void>();
   protected readonly decision = DECISION_METRIC;
   protected readonly variant = variantName;
   protected readonly draft = signal<Layers>({});
   protected readonly nodes = computed(() => stageNodes(this.runs(),this.draft()));
-  protected readonly fixed = computed(() => fixedStages(this.runs()));
+  /** The steps evaluated with one variant only; the answer model has its own place once its answers are recorded. */
+  protected readonly fixed = computed(() => fixedStages(this.runs()).filter(stage => stage.layer !== 'answer' || !this.answers().length));
   protected readonly match = computed(() => matchingRun(this.runs(),this.draft()));
   /** The pipeline picked before this one, which each score's change is measured from. */
   protected readonly previous = linkedSignal<EvaluationRun | undefined,EvaluationRun | undefined>({source:this.match,computation:(_,before) => before?.source});
   protected readonly counts = computed(() => flowCounts(this.runs(),this.draft(),this.nodes().map(node => node.layer)));
+  /** The answers written from the prompt of the pipeline drawn, and from the one picked before it. */
+  protected readonly answered = computed(() => answersFrom(this.answers(),this.match()?.layers));
+  private readonly previouslyAnswered = computed(() => answersFrom(this.answers(),this.previous()?.layers));
+  /** Every pipeline whose answers were recorded, the most correct first: what a pipeline without answers offers instead. */
+  protected readonly answeredPipelines = computed(() => rankedAnswers(this.answers()).map(run => ({key:runKey(run.layers),layers:pipelineOf(run),
+    context:variantName(run.layers['context'] ?? null),text:this.answerCatalog().format(KEY_FACT_METRICS[0],atPath(run.scores.overall,KEY_FACT_METRICS[0]))})));
+  /** The answers' scores: the key facts' at a glance, the others one line each. */
+  protected readonly answerResults = computed(() => {
+    const run = this.answered(), catalog = this.answerCatalog();
+    if (!run) return null;
+    const scores = answerScores([run],catalog).map(metric => ({metric,name:catalog.name(metric),what:catalog.description(metric)?.what ?? '',value:atPath(run.scores.overall,metric),
+      text:catalog.format(metric,atPath(run.scores.overall,metric)),better:catalog.lowerIsBetter(metric) ? 'lower' as const : 'higher' as const,
+      change:run === this.previouslyAnswered() ? null : this.move(catalog,metric,run.scores.overall,this.previouslyAnswered()?.scores.overall)}));
+    return {count:atPath(run.scores.overall,'question_count'),grader:run.extractor ? variantName(run.extractor.name) : null,
+      lead:scores.filter(score => KEY_FACT_METRICS.includes(score.metric)),others:scores.filter(score => !KEY_FACT_METRICS.includes(score.metric))};
+  });
+  protected readonly answerModel = computed(() => variantName(this.answers()[0]?.layers['answer'] ?? null));
   protected readonly pipelines = computed(() => this.runs().filter(run => !isFloor(run)));
   protected readonly best = computed(() => bestRun(this.runs()));
   protected readonly tiles = computed(() => metrics(this.runs()).filter(metric => metric !== DECISION_METRIC && !this.catalog().isContext(metric)));
@@ -121,12 +145,15 @@ export class PipelineBuilder implements OnDestroy {
   }
   /** A score's change since the pipeline picked before: "+4.2 pts" for a share, better or worse by the metric's direction. */
   protected change(metric: string): { text: string; tone: string } | null {
-    const now = this.at(this.match(),metric), before = this.at(this.previous(),metric);
-    if (now === null || before === null || this.previous() === this.match()) return null;
+    return this.previous() === this.match() ? null : this.move(this.catalog(),metric,this.match()?.scores.overall,this.previous()?.scores.overall);
+  }
+  private move(catalog: MetricCatalog, metric: string, scores: Fields | undefined, earlier: Fields | undefined): { text: string; tone: string } | null {
+    const now = atPath(scores,metric), before = atPath(earlier,metric);
+    if (now === null || before === null) return null;
     const delta = now - before;
     if (Math.abs(delta) < 1e-9) return {text:'No change',tone:'same'};
-    const better = this.lower(metric) ? delta < 0 : delta > 0;
-    const size = this.catalog().isShare(metric) ? (Math.abs(delta)*100).toFixed(1) + ' pts' : this.format(metric,Math.abs(delta));
+    const better = catalog.lowerIsBetter(metric) ? delta < 0 : delta > 0;
+    const size = catalog.isShare(metric) ? (Math.abs(delta)*100).toFixed(1) + ' pts' : catalog.format(metric,Math.abs(delta));
     return {text:(delta > 0 ? '+' : '−') + size,tone:better ? 'up' : 'down'};
   }
   /** A tile's bar: always longer for a better value, on the scale of every pipeline. */

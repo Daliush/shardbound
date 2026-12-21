@@ -43,9 +43,10 @@
     @else {
     <div class="view-content" [style.--contender-0]="comparison()[0] ? color(comparison()[0]) : null" [style.--contender-1]="comparison()[1] ? color(comparison()[1]) : null" [labMotion]="activeView()">
       @switch (activeView()) {
-        @case ('leaderboard') { <app-leaderboard [runs]="runs()" [catalog]="catalog()" [scores]="scoreMetrics()" [metric]="rankingMetric()" (ranked)="update({metric:$event})" (built)="buildRun($event)" (compared)="compareRun($event)" /> }
+        @case ('leaderboard') { <app-leaderboard [runs]="runs()" [catalog]="catalog()" [scores]="scoreMetrics()" [metric]="rankingMetric()" (ranked)="update({metric:$event})" (built)="buildRun($event)" (compared)="compareRun($event)" [answers]="answers()" [answerCatalog]="answerCatalog()" (graded)="update({tab:'grader'})" /> }
         @case ('metrics') { <app-metrics-graph [catalog]="catalog()" [runs]="graphRuns()" /> }
-        @case ('guide') { <app-metric-guide [catalog]="catalog()" [runs]="runs()" (latest)="openLatest()" /> }
+        @case ('guide') { <app-metric-guide [catalog]="catalog()" [runs]="runs()" [answers]="answers()" [answerCatalog]="answerCatalog()" (latest)="openLatest()" /> }
+        @case ('grader') { <app-grader-page [evaluation]="extractorReport()" [chosen]="graderName()" (development)="update({split:'dev',timestamp:'',run:'',pins:[]})" /> }
         @case ('compare') {
           @if (comparison().length >= 2) {
             <div class="comparison-pickers">@for (run of comparison(); track $index; let i = $index) {
@@ -56,13 +57,25 @@
                 <small>{{ candidateSummary(run.scores.overall) }}</small>
               </label>
             }</div>
-            <app-recall-chart [catalog]="catalog()" [runs]="comparison()" />
-            <div class="comparison-table" [labMotion]="state().pins.join('.')"><div class="comparison-table-head"><span>Score</span><span>Pipeline A</span><span>Pipeline B</span><span>A − B</span></div>@for (metric of comparedMetrics(); track metric) { <div class="comparison-metric" role="group" [attr.aria-label]="metricName(metric)"><div class="metric-caption"><strong>{{ metricName(metric) }}</strong><small>{{ description(metric) }}</small></div>@for (run of comparison(); track $index; let i = $index) { <div class="compared-score" [class.side-b]="i === 1"><span class="sr-only">Pipeline {{ i === 0 ? 'A' : 'B' }}: </span><strong><app-rolling-number [text]="format(metric,at(run.scores.overall,metric))" [value]="at(run.scores.overall,metric)" [better]="contextMetric(metric) ? null : lower(metric) ? 'lower' : 'higher'" /></strong><div class="comparison-track"><i [style.width.%]="scoreWidth(run,metric)"></i></div></div> }<span class="delta" [class.favors-a]="advantage(metric) === 'a'" [class.favors-b]="advantage(metric) === 'b'"><span class="sr-only">Difference A minus B: </span>{{ deltaText(metric) }}<small>{{ contextMetric(metric) ? 'Size, not a score' : advantage(metric) === 'tie' ? 'Even' : advantage(metric).toUpperCase() + ' is better' }}</small></span></div> }</div>
+            @if (comparedAnswers(); as compared) {
+              <section class="compared" aria-labelledby="compared-answers"><h2 id="compared-answers">The answers they lead to</h2>
+                @if (compared.lead.length) { <app-score-comparison [labMotion]="state().pins.join('.')" [catalog]="answerCatalog()" [contenders]="compared.sides" [metrics]="compared.lead" /> }
+                @if (compared.missing.length) {
+                  <p class="answers-hint">{{ compared.missing.length === 2 ? 'No answers were recorded for these two.' : 'No answers were recorded for pipeline ' + compared.missing[0] + '.' }}@if (answeredPair()) { <button (click)="compareAnswered()">Compare two that have some</button> }</p>
+                } @else if (compared.others.length) {
+                  <details class="other-scores"><summary>{{ compared.others.length }} more scores: sources, refusals, cost and speed<app-icon name="chevron" /></summary><app-score-comparison [catalog]="answerCatalog()" [contenders]="compared.sides" [metrics]="compared.others" /></details>
+                }
+              </section>
+            }
+            <section class="compared" aria-labelledby="compared-retrieval"><h2 id="compared-retrieval">The rules they find</h2>
+              <app-recall-chart [catalog]="catalog()" [runs]="comparison()" />
+              <app-score-comparison class="comparison-table" [labMotion]="state().pins.join('.')" [catalog]="catalog()" [contenders]="comparedSides()" [metrics]="comparedMetrics()" [scale]="comparedScale()" />
+            </section>
             <p class="comparison-note">Same questions for both. Differences are descriptive, not tested for significance.</p>
             <details class="detail-disclosure"><summary>Question by question<app-icon name="chevron" /></summary><div class="detail-body"><label class="sort-control">Score<select [value]="state().metric" (change)="update({metric:value($event)})">@for (metric of scoreMetrics(); track metric) { <option [value]="metric" [selected]="metric === rankingMetric()">{{ metricName(metric) }}</option> }</select></label><app-head-to-head [catalog]="catalog()" [runs]="comparison()" [metric]="state().metric" (opened)="openQuestion($event)" /></div></details>
           } @else { <div class="empty-state"><h2>Two pipelines make a comparison.</h2><p>This evaluation needs at least two recorded pipelines.</p><button (click)="update({tab:'leaderboard'})">View leaderboard</button></div> }
         }
-        @case ('builder') { <app-pipeline-builder [catalog]="catalog()" [runs]="runs()" [initial]="builderLayers()" (changed)="update({run:key($event)},true)" (compared)="compareRun($event)" /> }
+        @case ('builder') { <app-pipeline-builder [catalog]="catalog()" [runs]="runs()" [initial]="builderLayers()" (changed)="update({run:key($event)},true)" (compared)="compareBuilt($event)" [answers]="answers()" [answerCatalog]="answerCatalog()" (graded)="update({tab:'grader'})" /> }
         @case ('categories') { <app-category-curves [catalog]="catalog()" [runs]="graphRuns()" [categories]="categories()" /><details class="detail-disclosure"><summary>Compare category scores<app-icon name="chevron" /></summary><app-categories [catalog]="catalog()" [multiples]="state().multiples" (modeChanged)="update({multiples:$event})" [runs]="runs()" [metric]="state().metric" [pins]="state().pins" (selected)="selectRun($event)" (pinned)="pin($event)" /></details> }
         @case ('questions') {
           <div class="question-filters"><label class="search-box"><app-icon name="search" /><span class="sr-only">Find a question</span><input type="search" placeholder="Find a question, an ID or a chunk" [value]="state().search" (input)="update({search:value($event)},true)" /></label><label><span class="sr-only">Category</span><select [value]="state().category" (change)="update({category:value($event)})"><option value="">All categories</option>@for (category of categories(); track category) { <option [value]="category">{{ humanize(category) }}</option> }</select></label></div>

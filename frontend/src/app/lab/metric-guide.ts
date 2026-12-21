@@ -1,10 +1,10 @@
 import { Component, ElementRef, OnDestroy, afterRenderEffect, computed, inject, input, output, signal, untracked } from '@angular/core';
 import { gsap } from 'gsap';
-import { EvaluationRun, MetricDisplay } from '../api/evaluation';
+import { AnswerRun, EvaluationRun, MetricDisplay } from '../api/evaluation';
 import { Settings } from '../core/settings';
 import { MetricCatalog } from './metric-catalog';
 import { SPRINGS } from './springs';
-import { buildGuide } from './metric-guide-model';
+import { buildAnswerGuide, buildGuide } from './metric-guide-model';
 
 const DISPLAY_LABELS: Record<MetricDisplay,string> = {share:'Share · %',score:'Score · 0 to 1',count:'Count',seconds:'Seconds',
   dollars:'US dollars'};
@@ -20,9 +20,12 @@ const DISPLAY_LABELS: Record<MetricDisplay,string> = {share:'Share · %',score:'
 export class MetricGuide implements OnDestroy {
   readonly catalog = input(MetricCatalog.fromEvaluation(null));
   readonly runs = input<EvaluationRun[]>([]);
+  /** The answers' evaluation, whose scores follow the retrieval's. */
+  readonly answers = input<AnswerRun[]>([]);
+  readonly answerCatalog = input(MetricCatalog.fromEvaluation(null));
   /** Asked from an evaluation recorded before its metrics described themselves. */
   readonly latest = output<void>();
-  protected readonly groups = computed(() => buildGuide(this.catalog(),this.runs()));
+  protected readonly groups = computed(() => { const groups = buildGuide(this.catalog(),this.runs()); return groups.length ? [...groups,...buildAnswerGuide(this.answerCatalog(),this.answers())] : []; });
   /** The card read now, which the index marks. */
   protected readonly active = signal('');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

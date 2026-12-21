@@ -1,0 +1,2 @@
+{"dataset": {"version": "v1", "split": "dev"}, "evaluated_at": "2026-10-16T10:00:00Z", "code": "45c56b9",
+ "runs": [{"extractor": "luna-6", "scores": {}, "facts": []}]}

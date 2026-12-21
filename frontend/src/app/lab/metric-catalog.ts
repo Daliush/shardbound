@@ -24,7 +24,7 @@ const KNOWN_WITHOUT_DESCRIPTION: Known[] = [
 export class MetricCatalog {
   private constructor(private readonly known: ReadonlyMap<string,Known>, readonly descriptions: readonly MetricDescription[]) {}
 
-  static fromEvaluation(report: Evaluation | null | undefined): MetricCatalog {
+  static fromEvaluation(report: Pick<Evaluation,'metrics'> | null | undefined): MetricCatalog {
     const known = new Map<string,Known>();
     for (const value of KNOWN_WITHOUT_DESCRIPTION) known.set(value.path,value);
     const descriptions = report?.metrics ?? [];

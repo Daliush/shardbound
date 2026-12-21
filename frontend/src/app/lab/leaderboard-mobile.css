@@ -12,6 +12,10 @@
   .champion-score { order: 3; margin-top: 1rem; justify-items: start; text-align: left; }
   .score-facts { justify-content: flex-start; }
   .champion-actions { order: 4; margin-top: .6rem; }
+  .champion-answers { order: 5; grid-template-columns: repeat(3, minmax(0,1fr)); align-items: start; gap: 1.2rem 1rem; margin-top: 1.4rem; }
+  .answers-head { grid-column: 1 / -1; }
+  .answer-score { font-size: .76rem; }
+  .answer-score strong { font-size: 1.5rem; }
   .board-toolbar { gap: .6rem; }
   .search-field { flex: 1; min-width: 0; }
   .search-field input { width: 100%; min-width: 0; }

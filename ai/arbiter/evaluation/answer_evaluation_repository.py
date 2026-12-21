@@ -1,7 +1,7 @@
 """
 Where the answers' evaluations are kept: in the repository's `evals/answers/`, beside the retrieval's `evals/reports/`,
-which the RAG's gate and the lab read. A storage only writes the document `evaluation_json.py` gives it, under the
-name it gives, and gives it back as written.
+which the RAG's gate reads; the lab reads both. A storage only writes the document `evaluation_json.py` gives it, under
+the name it gives, and gives it back as written.
 """
 
 import json

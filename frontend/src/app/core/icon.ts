@@ -46,6 +46,7 @@ const PATHS: Record<string, string> = {
   pause: 'M8 5v14 M16 5v14',
   replay: 'M4 12a8 8 0 1 0 2.5-5.8 M4 4v4.5h4.5',
   ask: 'M4 5h16v11H10l-6 4Z M9 10.5h.01 M12 10.5h.01 M15 10.5h.01',
+  write: 'm4 20 1-5L16.5 3.5l4 4L9 19Z M14 6l4 4',
 };
 
 @Component({

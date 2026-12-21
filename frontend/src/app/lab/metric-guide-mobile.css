@@ -17,7 +17,7 @@
   .card-head h3 { font-size: 1.45rem; }
   .card-what { font-size: .92rem; margin-bottom: 1.1rem; }
   .card-facets { grid-template-columns: minmax(0,1fr); gap: 1rem; }
-  .sample-rows li { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'name value' 'track track'; gap: .35rem .8rem; }
+  .sample-rows li, .sample-rows.contexts li { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'name value' 'track track'; gap: .35rem .8rem; }
   .sample-name { grid-area: name; }
   .sample-track { grid-area: track; }
   .sample-rows strong { grid-area: value; }

@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Evaluation, EvaluationRun, MetricDescription } from '../api/evaluation';
 import { MetricCatalog } from './metric-catalog';
 import { MetricGuide } from './metric-guide';
-import { anchorOf, buildGuide, findLeader } from './metric-guide-model';
+import { anchorOf, buildAnswerGuide, buildGuide, findLeader } from './metric-guide-model';
+import { ANSWER_METRICS, answerRun } from './testing';
 
 function described(path: string, name: string, display: MetricDescription['display']): MetricDescription {
   return {path,name,display,what:name + ' does this.',how:name + ' is computed so.',represents:name + ' stands for that.'};
@@ -39,7 +40,7 @@ describe('Metric guide model', () => {
     const runs = RUNS.map(each => ({...each,scores:{...each.scores,overall:{...each.scores.overall,mean_cost_dollars:.00047}}}));
     const metrics = [...METRICS,described('mean_cost_dollars','Cost','dollars')];
 
-    const groups = buildGuide(MetricCatalog.fromEvaluation({...evaluation(metrics),runs}),runs);
+    const groups = buildGuide(MetricCatalog.fromEvaluation(evaluation(metrics)),runs);
 
     expect(groups.map(group => group.role)).toEqual(['decides','explains','speed','cost']);
     expect(groups[3].entries[0].better).toBe('lower');
@@ -49,7 +50,7 @@ describe('Metric guide model', () => {
       scores:{by_category:{},overall:{mean_context_recall:.849,mean_recall_at:{'10':.727},latency_p95_seconds:1.27,question_count:61,mean_candidate_count:19.7,mean_recall_curve:null}}};
     const runs = [...RUNS,context];
 
-    const groups = buildGuide(MetricCatalog.fromEvaluation({...evaluation(METRICS),runs}),runs);
+    const groups = buildGuide(MetricCatalog.fromEvaluation(evaluation(METRICS)),runs);
 
     expect(groups.map(group => [group.role,group.entries.map(entry => entry.description.name)])).toEqual([
       ['decides',['Context recall']],['explains',['Recall@10','Binary nDCG@10']],['speed',['Latency p95']]]);
@@ -91,5 +92,15 @@ describe('Metric guide', () => {
     button.click();
 
     expect(asked).toBe(true);
+  });
+  it('describes the scores of the answers after those of the retrieval, sampled on each answered pipeline', () => {
+    const answers = [answerRun({retriever:'bm25',context:'top10-plus-named-cards'},.66),answerRun({retriever:'bm25',context:'top10-plus-named-cards-refs'},.72)];
+
+    const groups = buildAnswerGuide(MetricCatalog.fromEvaluation({metrics:ANSWER_METRICS}),answers);
+
+    expect(groups.map(group => group.entries.map(entry => entry.description.name))).toEqual([
+      ['Correct answers','Key facts stated','No contradiction'],['Citation recall'],['Cost']]);
+    expect(groups[0].entries[0].sample?.rows.map(row => [row.name,row.text])).toEqual([['Top 10 + named cards + their refs','72.0%'],['Top 10 + named cards','66.0%']]);
+    expect(buildAnswerGuide(MetricCatalog.fromEvaluation({metrics:ANSWER_METRICS}),[])).toEqual([]);
   });
 });

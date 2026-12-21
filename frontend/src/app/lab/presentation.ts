@@ -1,7 +1,7 @@
-import { Evaluation, EvaluationRun, Layers } from '../api/evaluation';
+import { Evaluation, EvaluationRun, Layers, ScoredRun } from '../api/evaluation';
 import { atPath } from './metrics';
 import { MetricCatalog } from './metric-catalog';
-import { isFloor, runKey } from './layer-model';
+import { isFloor, runKey, sameLayers } from './layer-model';
 
 const NAMES: Record<string, string> = {
   'dense-qwen3-0.6b': 'Qwen3 · 0.6B', bm25: 'BM25', 'bm25-no-stemming': 'BM25 · No stemming',
@@ -10,6 +10,7 @@ const NAMES: Record<string, string> = {
   'rrf-bm25-dense': 'RRF · BM25 + dense', refs: 'References',
   'minilm-l6': 'MiniLM-L6 cross-encoder', 'qwen3-reranker-0.6b': 'Qwen3-Reranker · 0.6B',
   'top10-plus-named-cards': 'Top 10 + named cards', 'top10-plus-named-cards-refs': 'Top 10 + named cards + their refs',
+  'claude-haiku-5.5': 'Claude Haiku 5.5', 'luna-6': 'Luna 6', jev: 'Jev',
 };
 export function variantName(value: string | null): string { return value === null ? 'None' : NAMES[value] ?? value; }
 const LAYER_NAMES: Record<string, string> = {retriever:'Retriever', expand:'Expansion', rerank:'Reranker', context:'Context', answer:'Answer model'};
@@ -57,19 +58,19 @@ const MAIN_PIPELINES: Layers[] = [
 const VARIANTS = ['bm25-no-stemming','bm25-stop-words-removed','bm25-robertson','bm25-atire','bm25l','bm25+'];
 /** A variant of a main pipeline, drawn quieter than it: the BM25 settings, or BM25 expanded, say. The random floor is neither. */
 export function isVariant(run: EvaluationRun): boolean {
-  return !isFloor(run) && !MAIN_PIPELINES.some(layers => hasLayers(run,layers));
+  return !isFloor(run) && !MAIN_PIPELINES.some(layers => sameLayers(run.layers,layers));
 }
 /**
  * Identity colors never depend on ranking, selected metric, or comparison order. A variant takes its family's
  * color muted, a shade of its own, so the main pipelines stand out and the variants read as one family.
  */
-export function runColor(run: EvaluationRun): string {
+export function runColor(run: ScoredRun): string {
   if (isFloor(run)) return 'var(--chart-8)';
-  const main = MAIN_PIPELINES.findIndex(layers => hasLayers(run,layers));
+  const main = MAIN_PIPELINES.findIndex(layers => sameLayers(run.layers,layers));
   if (main >= 0) return 'var(--chart-' + main + ')';
   const retriever = run.layers['retriever'] ?? '';
   const family = MAIN_PIPELINES.findIndex(pipeline => retriever.startsWith(pipeline['retriever'] ?? ''));
-  const known = hasLayers(run,{retriever}) ? VARIANTS.indexOf(retriever) : -1;
+  const known = sameLayers(run.layers,{retriever}) ? VARIANTS.indexOf(retriever) : -1;
   const shade = known >= 0 ? known : [...runKey(run.layers)].reduce((sum,char) => sum+char.charCodeAt(0),0)%VARIANTS.length;
   return 'color-mix(in srgb, var(--chart-' + (family >= 0 ? family : 7) + ') ' + (62-shade*7) + '%, var(--muted))';
 }
@@ -79,10 +80,5 @@ export function deviceName(evaluation: Evaluation): string {
   return device === 'cpu' ? 'CPU' : device;
 }
 export function matchingRun(runs: EvaluationRun[], layers: Layers): EvaluationRun | undefined {
-  return runs.find(run => hasLayers(run,layers));
-}
-/** Whether the run is exactly this pipeline: a layer either leaves out counts as skipped. */
-function hasLayers(run: EvaluationRun, layers: Layers): boolean {
-  const names = new Set([...Object.keys(layers), ...Object.keys(run.layers)]);
-  return [...names].every(layer => (run.layers[layer] ?? null) === (layers[layer] ?? null));
+  return runs.find(run => sameLayers(run.layers,layers));
 }

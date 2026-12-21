@@ -25,6 +25,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = {"shardbound.reports-dir=src/test/resources/reports",
+        "shardbound.answers-dir=src/test/resources/answers", "shardbound.extractors-dir=src/test/resources/extractors",
         "shardbound.datasets-dir=src/test/resources/datasets", "shardbound.art-dir=src/test/resources/art"})
 @AutoConfigureMockMvc
 class RestApiTest {
@@ -176,6 +177,36 @@ class RestApiTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("Unknown evaluation: v1/dev/2026-10-15T10-00-00Z"))
                 .andExpect(jsonPath("$.instance").value("/api/evaluations/v1/dev/2026-10-15T10-00-00Z"));
+    }
+
+    @Test
+    void servesTheAnswersAndTheExtractorsEvaluationsEachFromItsOwnFolder() throws Exception {
+        mvc.perform(get("/api/answer-evaluations/v1/dev"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("2026-10-16T09-00-00Z")));
+        mvc.perform(get("/api/answer-evaluations/v1/dev/2026-10-16T09-00-00Z"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.runs[0].layers.answer").value("claude-haiku-5.5"))
+                .andExpect(jsonPath("$.runs[0].extractor.name").value("luna-6"));
+        mvc.perform(get("/api/extractor-evaluations/v1/dev"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("2026-10-16T10-00-00Z")));
+        mvc.perform(get("/api/extractor-evaluations/v1/dev/2026-10-16T10-00-00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.runs[0].extractor").value("luna-6"));
+    }
+
+    @Test
+    void keepsEachKindOfEvaluationApart() throws Exception {
+        mvc.perform(get("/api/answer-evaluations/v1/dev/2026-10-15T18-00-00Z"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Unknown answers' evaluation: v1/dev/2026-10-15T18-00-00Z"));
+        mvc.perform(get("/api/extractor-evaluations/v1/dev/2026-10-16T09-00-00Z"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Unknown extractors' evaluation: v1/dev/2026-10-16T09-00-00Z"));
+        mvc.perform(get("/api/evaluations/v1/dev"))
+                .andExpect(jsonPath("$").value(contains("2026-10-15T09-00-00Z", "2026-10-15T18-00-00Z")));
     }
 
     @Test

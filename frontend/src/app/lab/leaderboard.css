@@ -22,6 +22,15 @@
 .lead-line, .floor-line { margin: 0; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .lead-line b { font-weight: 500; color: var(--text); }
 .context-note { cursor: help; text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; }
+/* What the pipeline is for: the answers a model writes from it. */
+.champion-answers { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,1fr) repeat(3, auto); align-items: end; gap: 1rem 3rem; padding-top: 1.7rem; border-top: 1px solid var(--line); }
+.answers-head { min-width: 0; }
+.answers-head h3 { margin: 0; font: 600 1.45rem/1.2 var(--font-title); }
+.answers-head p { margin: .35rem 0 0; font-size: .82rem; color: var(--muted); }
+.answers-head button { display: inline; min-height: 0; padding: 0; border: 0; font: inherit; color: var(--text); background: none; box-shadow: none; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text) 45%, transparent); text-underline-offset: 3px; }
+.answers-head button:hover:not(:disabled) { border: 0; background: none; text-decoration-color: currentColor; }
+.answer-score { display: grid; gap: .35rem; margin: 0; font-size: .82rem; color: var(--muted); }
+.answer-score strong { font-size: 2rem; font-weight: 500; line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--text); }
 .identity-in { animation: identity-in var(--spring-bouncy-duration, .6s) var(--spring-bouncy, var(--ease-spring)) both; }
 .identity-out { animation: identity-out 200ms var(--ease-out) both; pointer-events: none; }
 @keyframes identity-in { from { opacity: 0; translate: 0 10px; filter: blur(3px); } }
