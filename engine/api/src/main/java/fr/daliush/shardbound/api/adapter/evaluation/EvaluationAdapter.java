@@ -2,30 +2,40 @@ package fr.daliush.shardbound.api.adapter.evaluation;
 
 import fr.daliush.shardbound.api.dao.entities.evaluation.EvaluationEntity;
 import fr.daliush.shardbound.api.dao.evaluation.EvaluationDao;
+import fr.daliush.shardbound.api.dao.evaluation.EvaluationDaos;
 import fr.daliush.shardbound.api.domain.bo.evaluation.EvaluationDocument;
+import fr.daliush.shardbound.api.domain.bo.evaluation.EvaluationKind;
 import fr.daliush.shardbound.api.domain.ports.EvaluationPort;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
-/** Evaluations through the evaluation DAO: entities stored, business objects out. */
+/** Evaluations through the DAO of their kind: entities stored, business objects out. */
 @Component
 public class EvaluationAdapter implements EvaluationPort {
 
-    private final EvaluationDao dao;
+    private final EvaluationDaos daos;
 
-    public EvaluationAdapter(EvaluationDao dao) {
-        this.dao = dao;
+    public EvaluationAdapter(EvaluationDaos daos) {
+        this.daos = daos;
     }
 
     @Override
-    public List<String> listTimestamps(String version, String split) {
-        return dao.listTimestamps(version, split);
+    public List<String> listTimestamps(EvaluationKind kind, String version, String split) {
+        return dao(kind).listTimestamps(version, split);
     }
 
     @Override
-    public Optional<EvaluationDocument> find(String version, String split, String timestamp) {
-        return dao.find(version, split, timestamp).map(EvaluationAdapter::toDocument);
+    public Optional<EvaluationDocument> find(EvaluationKind kind, String version, String split, String timestamp) {
+        return dao(kind).find(version, split, timestamp).map(EvaluationAdapter::toDocument);
+    }
+
+    private EvaluationDao dao(EvaluationKind kind) {
+        return switch (kind) {
+            case RETRIEVAL -> daos.retrieval();
+            case ANSWERS -> daos.answers();
+            case EXTRACTORS -> daos.extractors();
+        };
     }
 
     private static EvaluationDocument toDocument(EvaluationEntity entity) {

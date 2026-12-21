@@ -8,13 +8,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * The {@code shardbound.*} properties (spec §3.4). {@code contentDir} is found by walking up when not set, and
- * {@code reportsDir}, {@code datasetsDir} and {@code artDir} are then the repository's {@code evals/reports},
- * {@code evals/datasets} and {@code assets/art/web}.
+ * {@code reportsDir}, {@code answersDir}, {@code extractorsDir}, {@code datasetsDir} and {@code artDir} are then the
+ * repository's {@code evals/reports}, {@code evals/answers}, {@code evals/extractors}, {@code evals/datasets} and
+ * {@code assets/art/web}.
  */
 @ConfigurationProperties("shardbound")
 public record ShardboundProperties(
         Path contentDir,
         Path reportsDir,
+        Path answersDir,
+        Path extractorsDir,
         Path datasetsDir,
         Path artDir,
         @DefaultValue Sessions sessions,
