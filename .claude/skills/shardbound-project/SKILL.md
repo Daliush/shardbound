@@ -28,10 +28,12 @@ An open-source portfolio project for AI and agent engineering. An invented 1v1 t
 | `engine/api` | Spring Boot | REST for resources (cards, decks, games, the Arbiter's evaluations), WebSocket protocol for live games; later MCP and gRPC |
 | `engine/dataset` | Java 21, on `engine/core` | Every question of the evaluation dataset with its answer key: recipes played by the engine, factual and deck questions, simple-rule and unanswerable questions written once |
 | `engine/corpus` | Java 21, on `engine/core` | The Arbiter's knowledge base: the rules, vocabulary terms and cards as chunks with their refs, written to `ai/.corpus/chunks.jsonl` for the Python RAG index |
-| `ai/` | Python (uv) | The dataset's wording (Luna 6) and dev / test split (`ai/dataset`); the RAG's retrievers and their retrieval metrics (`ai/rag`); the Arbiter's answers (`ai/arbiter`: generation, and the answers checked by code; the key-fact extractors next); later the chat orchestrator, LoRA, LLM and Jev bots, eval harness |
+| `ai/` | Python (uv) | The dataset's wording (Luna 6) and dev / test split (`ai/dataset`); the RAG's retrievers and their retrieval metrics (`ai/rag`); the Arbiter's answers (`ai/arbiter`: generation, the answers checked by code and graded by their key facts, and the key-fact extractors, Luna 6 and Jev, measured against labels in `ai/arbiter/evaluation/key_facts`); later the chat orchestrator, LoRA, LLM and Jev bots, eval harness |
 | `evals/datasets/` | JSONL | The dataset versions; the final files are `dataset-dev.jsonl` and `dataset-test.jsonl`, built by `scripts/build-dataset.sh` |
 | `evals/reports/` | JSON | One file per evaluation, `<version>/<split>/<timestamp>.json`, written by `python -m rag evaluate`, served by `engine/api` to the benchmark explorer |
 | `evals/answers/` | JSON | One file per evaluation of the answers, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation`; `engine/api` does not serve it yet |
+| `evals/labels/` | JSON | `<version>/<split>/key-facts.json`, written once by `python -m arbiter.evaluation.key_facts label`: the key facts of the baseline's answers, whose verdicts are filled in once (on v2 dev, by three Claude Opus agents) |
+| `evals/extractors/` | JSON | One file per evaluation of the key-fact extractors against the labels, `<version>/<split>/<timestamp>.json`, written by `python -m arbiter.evaluation.key_facts evaluate`; `engine/api` does not serve it |
 | `frontend/` | Angular | Test UI first, polished UI later, results pages and answer comparator |
 | `content/cards/` | JSON + JSON Schema | Single source for card data |
 
@@ -54,7 +56,7 @@ Language rule: compute-heavy code and business logic go to Java; code that calls
 7. **LoRA learns how to arbitrate, not the cards.** Facts come from RAG. The patch experiment retrains nothing.
 8. **Only host a model whose weights we change.** Only the LoRA Arbiter needs a GPU, and only locally.
 9. **No AI online.** The site has precomputed results, an answer comparator and games against MCTS on Cloud Run CPU. The Arbiter runs locally through `docker compose --profile demo up`, which must work without a GPU.
-10. **Jev is peripheral**: the opponent's System 1, the router, an optional guardrail, the reranker experiment and a variant of the key-fact extractor. It sits behind a `DecisionModel` interface with a fallback, and nothing in the Arbiter, RAG, LoRA or judge depends on it.
+10. **Jev is peripheral**: the opponent's System 1, the router, an optional guardrail, the reranker experiment and a one-off comparison as the key-fact extractor. It sits behind a `DecisionModel` interface with a fallback, and nothing in the Arbiter, RAG, LoRA or judge depends on it.
 11. **Destructive MCP tools are flagged statically** with `destructiveHint` and require user confirmation.
 12. **No leakage into published numbers.** The dataset is split by interaction (train / dev / test), cards are also held out between train and test, the RAG is tuned on dev only, and the prompt stays generic. One test set serves every configuration. Every RAG variant is benchmarked and shown in the benchmark explorer (`docs/design.md` §6.2, §8.2).
 

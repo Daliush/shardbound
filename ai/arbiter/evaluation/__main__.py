@@ -6,8 +6,9 @@ uv run python -m arbiter.evaluation --contexts top10-plus-named-cards --descript
 
 The Arbiter answers from each context of the baseline's ranking (rag/baseline.py, rag/contexts/registry.py), one run
 per context and generator, so the index must be built and the database running, and calls Claude with the key in
-CLAUDE_KEY; every completion is cached, so a rerun costs nothing. It has its own command, apart from
-`python -m arbiter`, since nothing of the Arbiter imports its evaluation.
+CLAUDE_KEY. The baseline's key-fact extractor then reads each key fact in each answer, Luna 6 with LUNA_BASE_URL and
+LUNA_API_KEY. Every completion and every reading is cached, so a rerun costs nothing. It has its own command, apart
+from `python -m arbiter`, since nothing of the Arbiter imports its evaluation.
 """
 
 import argparse
@@ -43,7 +44,8 @@ def main(argv: list[str] | None = None) -> None:
                                   AnswerEvaluationRepositoryFile(repo_root()))
     for run in evaluation.runs:
         print(f"context {run.layers.context}, answer {run.layers.answer} on {arguments.version} {arguments.split}, "
-              f"{run.report.overall.question_count} questions\n{run.description}\n")
+              f"{run.report.overall.question_count} questions\n{run.description}\n"
+              f"Key facts read by {run.extractor.description}\n")
         print(format_report_table(run.report) + "\n")
     print(f"Saved as answers/{name_evaluation(evaluation)}")
 
